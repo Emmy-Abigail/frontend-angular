@@ -1,3 +1,4 @@
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of } from 'rxjs';
@@ -44,19 +45,25 @@ export class LotesConductorService {
   private http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
 
-  private estadosLotes: Record<string, EstadoLoteConductor> = {
-    'L-098': 'ASIGNADO',
-    'LOT-9922': 'ASIGNADO',
-    'LOT-9923': 'ASIGNADO',
-  };
+  private estadosLotes: Record<string, EstadoLoteConductor> = {};
 
-  private paradasEntregadas: Record<string, Set<number>> = {
-    'L-098': new Set([4, 5, 6]),
-    'LOT-9922': new Set([4, 5]),
-    'LOT-9923': new Set(),
-  };
+  private paradasEntregadas: Record<string, Set<number>> = {};
 
   private paradasFallidas: Record<string, Map<number, RegistroFallo>> = {};
+
+  // ==========================================
+  // Limpieza del estado del conductor
+  // ==========================================
+
+  /**
+   * Reinicia toda la información almacenada en memoria
+   * para evitar que un conductor herede datos de otro.
+   */
+  limpiarEstado(): void {
+    this.estadosLotes = {};
+    this.paradasEntregadas = {};
+    this.paradasFallidas = {};
+  }
 
   // ==========================================
   // Métodos API Conectados al Backend
@@ -79,13 +86,20 @@ export class LotesConductorService {
             lote.estado === 'CERRADO' || lote.estado === 'COMPLETADO'
               ? 'CERRADO'
               : (lote.estado === 'EN_RUTA' ? 'EN_RUTA' : 'ASIGNADO');
+
           this.estadosLotes[idStr] = estado;
 
           let horaStr = '08:30';
           const fechaRef = lote.despachado_at || lote.created_at;
+
           if (fechaRef) {
             const d = new Date(fechaRef);
-            horaStr = !isNaN(d.getTime()) ? d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : horaStr;
+            horaStr = !isNaN(d.getTime())
+              ? d.toLocaleTimeString('es-PE', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : horaStr;
           }
 
           return {
@@ -111,6 +125,7 @@ export class LotesConductorService {
     return this.http.get<any>(`${this.baseUrl}/batches/${id}`).pipe(
       map((res) => {
         if (!res) return null;
+
         const summary = res.data ?? res;
         const paradasList = res.paradas ?? summary.paradas ?? [];
 
@@ -119,17 +134,29 @@ export class LotesConductorService {
           summary.estado === 'CERRADO' || summary.estado === 'COMPLETADO'
             ? 'CERRADO'
             : (summary.estado === 'EN_RUTA' ? 'EN_RUTA' : 'ASIGNADO');
+
         this.estadosLotes[idStr] = estadoLote;
 
         const paradas: ParadaLote[] = paradasList.map((p: any, index: number) => {
           const numero = p.orden ?? (index + 1);
-          const estadoPkg = p.estado === 'ENTREGADO' ? 'Entregado' : p.estado === 'FALLIDO' ? 'Fallido' : 'Pendiente';
+          const estadoPkg =
+            p.estado === 'ENTREGADO'
+              ? 'Entregado'
+              : p.estado === 'FALLIDO'
+                ? 'Fallido'
+                : 'Pendiente';
 
           if (estadoPkg === 'Entregado') {
-            if (!this.paradasEntregadas[idStr]) this.paradasEntregadas[idStr] = new Set();
+            if (!this.paradasEntregadas[idStr]) {
+              this.paradasEntregadas[idStr] = new Set();
+            }
+
             this.paradasEntregadas[idStr].add(numero);
           } else if (estadoPkg === 'Fallido') {
-            if (!this.paradasFallidas[idStr]) this.paradasFallidas[idStr] = new Map();
+            if (!this.paradasFallidas[idStr]) {
+              this.paradasFallidas[idStr] = new Map();
+            }
+
             if (!this.paradasFallidas[idStr].has(numero)) {
               this.paradasFallidas[idStr].set(numero, {
                 motivo: p.motivo_fallo?.nombre || 'Fallido',
@@ -141,12 +168,20 @@ export class LotesConductorService {
 
           const dir = p.direccion;
           let dirTexto = '';
+
           if (typeof dir === 'string') {
             dirTexto = dir;
           } else if (dir) {
-            const via = [dir.tipo_via, dir.nombre_via].filter(Boolean).join(' ');
-            const num = dir.numero ? `N° ${dir.numero}` : (dir.manzana ? `Mz. ${dir.manzana} Lt. ${dir.lote}` : '');
+            const via = [dir.tipo_via, dir.nombre_via]
+              .filter(Boolean)
+              .join(' ');
+
+            const num = dir.numero
+              ? `N° ${dir.numero}`
+              : (dir.manzana ? `Mz. ${dir.manzana} Lt. ${dir.lote}` : '');
+
             const dist = p.distrito?.nombre || dir.distrito || '';
+
             dirTexto = [via, num, dist].filter(Boolean).join(', ');
           }
 
@@ -158,7 +193,9 @@ export class LotesConductorService {
             codigoSeguimiento: p.tracking_id || p.tracking || '',
             telefono: p.destinatario?.celular || '',
             peso: p.peso_kg ? `${p.peso_kg} kg` : '',
-            dimensiones: p.medidas ? `${p.medidas.largo_cm}x${p.medidas.ancho_cm}x${p.medidas.alto_cm} cm` : '',
+            dimensiones: p.medidas
+              ? `${p.medidas.largo_cm}x${p.medidas.ancho_cm}x${p.medidas.alto_cm} cm`
+              : '',
             estado: estadoPkg,
             coordenadas: p.coordenadas ?? null,
           };
@@ -166,9 +203,16 @@ export class LotesConductorService {
 
         let fechaAsig = '12 Oct 2026';
         const fechaRef = summary.despachado_at || summary.created_at;
+
         if (fechaRef) {
           const d = new Date(fechaRef);
-          fechaAsig = !isNaN(d.getTime()) ? d.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }) : fechaAsig;
+          fechaAsig = !isNaN(d.getTime())
+            ? d.toLocaleDateString('es-PE', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+            : fechaAsig;
         }
 
         return {
@@ -196,6 +240,7 @@ export class LotesConductorService {
       }),
       catchError((err) => {
         const errorData = err?.error || {};
+
         return of({
           ok: false,
           error: errorData.error || 'error_iniciar_ruta',
@@ -213,16 +258,27 @@ export class LotesConductorService {
       map((pkg) => {
         const dir = pkg.direccion;
         let dirTexto = '';
+
         if (typeof dir === 'string') {
           dirTexto = dir;
         } else if (dir) {
-          const via = [dir.tipo_via, dir.nombre_via].filter(Boolean).join(' ');
-          const num = dir.numero ? `N° ${dir.numero}` : (dir.manzana ? `Mz. ${dir.manzana} Lt. ${dir.lote}` : '');
+          const via = [dir.tipo_via, dir.nombre_via]
+            .filter(Boolean)
+            .join(' ');
+
+          const num = dir.numero
+            ? `N° ${dir.numero}`
+            : (dir.manzana ? `Mz. ${dir.manzana} Lt. ${dir.lote}` : '');
+
           dirTexto = [via, num, dir.distrito].filter(Boolean).join(', ');
         }
 
         const pesoKg = pkg.medidas?.peso_kg ?? pkg.peso_kg;
-        const dimensiones = [pkg.medidas?.largo_cm, pkg.medidas?.ancho_cm, pkg.medidas?.alto_cm];
+        const dimensiones = [
+          pkg.medidas?.largo_cm,
+          pkg.medidas?.ancho_cm,
+          pkg.medidas?.alto_cm,
+        ];
 
         return {
           id: pkg.id,
@@ -249,6 +305,7 @@ export class LotesConductorService {
     const formData = new FormData();
     formData.append('estado', 'ENTREGADO');
     formData.append('foto', foto, foto.name || 'evidencia.jpg');
+
     if (observacion) {
       formData.append('observacion', observacion.trim());
     }
@@ -259,11 +316,17 @@ export class LotesConductorService {
   /**
    * Registra la entrega fallida del paquete con el motivo y la observación obligatoria.
    */
-  registrarFalloApi(id: string | number, idMotivo: number, observacion: string, motivoOtro?: string): Observable<any> {
+  registrarFalloApi(
+    id: string | number,
+    idMotivo: number,
+    observacion: string,
+    motivoOtro?: string
+  ): Observable<any> {
     const formData = new FormData();
     formData.append('estado', 'FALLIDO');
     formData.append('id_motivo', String(idMotivo));
     formData.append('observacion', observacion.trim());
+
     if (motivoOtro && motivoOtro.trim()) {
       formData.append('motivo_otro', motivoOtro.trim());
     }
@@ -276,38 +339,7 @@ export class LotesConductorService {
   // ==========================================
 
   private obtenerLotesMock(): LoteConductorItem[] {
-    return [
-      {
-        id: 'L-098',
-        codigo: 'L - 098',
-        zonaOrigen: 'Sede Norte',
-        zonaDestino: 'Zona Norte',
-        paquetes: 20,
-        paradas: 6,
-        horaAsignacion: '08:30',
-        estado: this.obtenerEstado('L-098'),
-      },
-      {
-        id: 'LOT-9922',
-        codigo: 'LOT-9922',
-        zonaOrigen: 'Sede Norte',
-        zonaDestino: 'Zona norte',
-        paquetes: 5,
-        paradas: 5,
-        horaAsignacion: '08:30',
-        estado: this.obtenerEstado('LOT-9922'),
-      },
-      {
-        id: 'LOT-9923',
-        codigo: 'LOT-9923',
-        zonaOrigen: 'Sede Norte',
-        zonaDestino: 'Zona Norte',
-        paquetes: 0,
-        paradas: 0,
-        horaAsignacion: '08:30',
-        estado: this.obtenerEstado('LOT-9923'),
-      },
-    ];
+    return [];
   }
 
   obtenerEstado(id: string): EstadoLoteConductor {

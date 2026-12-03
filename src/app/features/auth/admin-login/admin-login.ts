@@ -1,10 +1,19 @@
-import { AfterViewInit, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  effect,
+  inject,
+  OnInit,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth';
 import { RecaptchaService } from '../../../core/services/recaptcha.service';
+import { ThemeService } from '../../../core/services/theme.service';
 import { ThemeToggle } from '../../../shared/theme-toggle/theme-toggle';
 
 @Component({
@@ -17,9 +26,25 @@ import { ThemeToggle } from '../../../shared/theme-toggle/theme-toggle';
 export class AdminLogin implements OnInit, AfterViewInit {
   private authService = inject(AuthService);
   private recaptchaService = inject(RecaptchaService);
+  private themeService = inject(ThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
+
+  private viewReady = false;
+  private googleInitialized = false;
+
+  private themeEffect = effect(() => {
+    const theme = this.themeService.theme();
+
+    if (this.viewReady) {
+      this.renderRecaptcha(theme);
+    }
+
+    if (this.googleInitialized) {
+      this.renderGoogleButton(theme);
+    }
+  });
 
   correo = '';
   contrasena = '';
@@ -50,7 +75,6 @@ export class AdminLogin implements OnInit, AfterViewInit {
       this.cdr.markForCheck();
     });
 
-    // Si ya existe una sesión, dirigir al portal correspondiente.
     const user = this.authService.currentUser();
 
     if (this.authService.isAuthenticated() && user) {
@@ -59,11 +83,16 @@ export class AdminLogin implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    this.iniciarRecaptcha();
+    this.viewReady = true;
+    this.renderRecaptcha(this.themeService.theme());
+
     this.iniciarGoogleSignIn();
   }
 
-  private iniciarRecaptcha(): void {
+  private renderRecaptcha(theme: 'light' | 'dark'): void {
+    this.recaptchaToken = '';
+    this.recaptchaWidgetId = null;
+
     this.recaptchaService
       .render(
         'recaptcha-admin',
@@ -75,38 +104,61 @@ export class AdminLogin implements OnInit, AfterViewInit {
         () => {
           this.recaptchaToken = '';
           this.cdr.markForCheck();
-        }
+        },
+        theme
       )
       .then((widgetId) => {
-        this.recaptchaWidgetId = widgetId;
+        if (widgetId !== null) {
+          this.recaptchaWidgetId = widgetId;
+        }
+
+        this.cdr.markForCheck();
       });
   }
 
   private iniciarGoogleSignIn(): void {
     const initGsi = () => {
       const google = (window as any).google;
-      const container = document.getElementById('google-btn-admin');
-      if (google?.accounts?.id && container) {
-        container.innerHTML = '';
-        google.accounts.id.initialize({
-          client_id: environment.googleClientId,
-          callback: (response: { credential: string }) => {
-            this.iniciarSesionConGoogle(response.credential);
-          },
-        });
-        google.accounts.id.renderButton(container, {
-          theme: 'outline',
-          size: 'large',
-          width: 360,
-          text: 'continue_with',
-          shape: 'rectangular',
-          locale: 'es',
-        });
+
+      if (google?.accounts?.id) {
+        if (!this.googleInitialized) {
+          google.accounts.id.initialize({
+            client_id: environment.googleClientId,
+            callback: (response: { credential: string }) => {
+              this.iniciarSesionConGoogle(response.credential);
+            },
+          });
+
+          this.googleInitialized = true;
+        }
+
+        this.renderGoogleButton(this.themeService.theme());
       } else {
         setTimeout(initGsi, 200);
       }
     };
+
     initGsi();
+  }
+
+  private renderGoogleButton(theme: 'light' | 'dark'): void {
+    const google = (window as any).google;
+    const container = document.getElementById('google-btn-admin');
+
+    if (!google?.accounts?.id || !container) {
+      return;
+    }
+
+    container.innerHTML = '';
+
+    google.accounts.id.renderButton(container, {
+      theme: theme === 'dark' ? 'filled_black' : 'outline',
+      size: 'large',
+      width: 360,
+      text: 'continue_with',
+      shape: 'rectangular',
+      locale: 'es',
+    });
   }
 
   alternarContrasena(): void {
@@ -120,8 +172,18 @@ export class AdminLogin implements OnInit, AfterViewInit {
     }
 
     let token = this.recaptchaToken;
+
     if (!token) {
-      token = this.recaptchaService.getResponse(this.recaptchaWidgetId);
+      token = this.recaptchaService.getResponse(
+        this.recaptchaWidgetId
+      );
+    }
+
+    if (!token) {
+      this.error =
+        'Por favor, complete la verificación reCAPTCHA antes de iniciar sesión.';
+      this.cdr.markForCheck();
+      return;
     }
 
     this.error = '';
@@ -133,7 +195,7 @@ export class AdminLogin implements OnInit, AfterViewInit {
       .login({
         correo: this.correo.trim(),
         password: this.contrasena,
-        recaptcha_token: token || undefined,
+        recaptcha_token: token,
       })
       .pipe(timeout(8000))
       .subscribe({
@@ -141,7 +203,6 @@ export class AdminLogin implements OnInit, AfterViewInit {
           this.cargando = false;
           this.cdr.markForCheck();
 
-          // Los conductores deben utilizar su propio portal.
           if (response.user.rol === 'CONDUCTOR') {
             this.authService.cerrarSesion();
             this.error =
@@ -167,11 +228,18 @@ export class AdminLogin implements OnInit, AfterViewInit {
           } else if (err.status === 429) {
             this.error = err.error?.message;
           } else if (errCode === 'captcha_invalido') {
-            this.error = err.error?.message || 'Captcha inválido o expirado. Vuelve a marcar la casilla.';
+            this.error =
+              err.error?.message ||
+              'Captcha inválido o expirado. Vuelve a marcar la casilla.';
             this.recaptchaService.reset(this.recaptchaWidgetId);
             this.recaptchaToken = '';
-          } else if (errCode === 'captcha_no_disponible' || err.status === 503) {
-            this.error = err.error?.message || 'No se pudo verificar el reCAPTCHA. Intenta de nuevo en unos segundos.';
+          } else if (
+            errCode === 'captcha_no_disponible' ||
+            err.status === 503
+          ) {
+            this.error =
+              err.error?.message ||
+              'No se pudo verificar el reCAPTCHA. Intenta de nuevo en unos segundos.';
             this.recaptchaService.reset(this.recaptchaWidgetId);
             this.recaptchaToken = '';
           } else if (err.status === 401) {
@@ -235,14 +303,21 @@ export class AdminLogin implements OnInit, AfterViewInit {
           } else if (err.status === 429) {
             this.error = err.error?.message;
           } else if (errCode === 'cuenta_no_registrada') {
-            this.error = 'Tu cuenta de Google no está registrada en el sistema.';
+            this.error =
+              'Tu cuenta de Google no está registrada en el sistema.';
           } else if (errCode === 'google_token_invalido') {
-            this.error = 'El inicio de sesión con Google no es válido o expiró. Intenta de nuevo.';
-          } else if (errCode === 'google_no_disponible' || err.status === 503) {
-            this.error = 'El servicio de Google no está disponible temporalmente. Intenta más tarde.';
+            this.error =
+              'El inicio de sesión con Google no es válido o expiró. Intenta de nuevo.';
+          } else if (
+            errCode === 'google_no_disponible' ||
+            err.status === 503
+          ) {
+            this.error =
+              'El servicio de Google no está disponible temporalmente. Intenta más tarde.';
           } else {
             this.error =
-              err.error?.message || 'Ocurrió un error al iniciar sesión con Google.';
+              err.error?.message ||
+              'Ocurrió un error al iniciar sesión con Google.';
           }
 
           this.cdr.markForCheck();

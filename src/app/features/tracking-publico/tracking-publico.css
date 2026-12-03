@@ -1,11 +1,13 @@
 
 .tracking {
   padding: 20px 20px 60px;
+  min-width: 0;
 }
 
 .tracking-container {
   width: 90%;
   max-width: 700px;
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -27,6 +29,8 @@
 /* FORMULARIO */
 
 .tracking-form {
+  min-width: 0;
+  box-sizing: border-box;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -36,16 +40,19 @@
 
 .tracking-form .form-group {
   margin-bottom: 20px;
+  min-width: 0;
 }
 
 .tracking-form input {
   width: 100%;
+  min-width: 0;
   box-sizing: border-box;
   text-transform: uppercase;
 }
 
 .tracking-form button {
   width: 100%;
+  box-sizing: border-box;
   padding: 14px;
   border: none;
   border-radius: var(--radius-sm);
@@ -72,11 +79,14 @@
   margin: 0 0 15px;
   color: var(--color-danger, #dc2626);
   font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
 }
 
 /* RESULTADO */
 
 .resultado {
+  min-width: 0;
+  box-sizing: border-box;
   margin-top: 25px;
   padding: 28px;
   background: var(--color-surface);
@@ -119,6 +129,7 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px;
+  min-width: 0;
 }
 
 /* COLORES DE LA ETIQUETA DEL ESTADO */
@@ -213,6 +224,7 @@
 
 .tracking-timeline {
   margin-top: 26px;
+  min-width: 0;
 }
 
 .tracking-timeline h3 {
@@ -224,6 +236,7 @@
 .timeline-list {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .timeline-item {
@@ -315,6 +328,7 @@
 .timeline-content strong {
   color: var(--color-text);
   font-size: var(--fs-md);
+  overflow-wrap: anywhere;
 }
 
 .timeline-item:not(.completada):not(.etapa-fallido) .timeline-content strong {
@@ -338,11 +352,16 @@
   color: #dc2626;
 }
 
+.timeline-status.fallido {
+  color: #dc2626;
+}
+
 .timeline-date {
   color: var(--color-text-secondary);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
 }
 
 /* AVISO DE ENVÍO FALLIDO */
@@ -354,6 +373,7 @@
   border-radius: var(--radius-md);
   background: #fef2f2;
   color: #991b1b;
+  overflow-wrap: anywhere;
 }
 
 .fallido-aviso strong {
@@ -398,9 +418,27 @@
   font-size: 12px;
   text-align: left;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
-/* RESPONSIVE */
+/* RECAPTCHA */
+
+.recaptcha-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 20px;
+  overflow: hidden;
+}
+
+.recaptcha-wrap > div {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+/* RESPONSIVE TABLET Y MÓVIL */
 
 @media (max-width: 600px) {
   .tracking {
@@ -436,6 +474,80 @@
     flex-direction: column;
   }
 }
-.timeline-status.fallido {
-  color: #dc2626;
+
+/* MÓVILES ESTRECHOS */
+
+@media (max-width: 360px) {
+  .tracking {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .tracking-header {
+    margin-bottom: 25px;
+  }
+
+  .tracking-header h2 {
+    font-size: 1.5rem;
+  }
+
+  .tracking-header p {
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  .tracking-form,
+  .resultado {
+    padding: 14px;
+  }
+
+  .tracking-form .form-group {
+    margin-bottom: 16px;
+  }
+
+  .tracking-form button {
+    padding: 12px 8px;
+    font-size: 0.9rem;
+  }
+
+  /*
+   * Google reCAPTCHA v2 tiene un ancho fijo de 304px.
+   * Reducimos visualmente el widget para que quepa
+   * dentro del formulario en pantallas de 320px.
+   */
+  .recaptcha-wrap {
+    height: 61px;
+    overflow: hidden;
+  }
+
+  .recaptcha-wrap > div {
+    transform: scale(0.76);
+    transform-origin: top center;
+  }
+
+  .resultado-header strong {
+    font-size: 1.1rem;
+  }
+
+  .resultado-acciones {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .estado {
+    white-space: normal;
+    padding: 7px 10px;
+  }
+
+  .actualizar-button {
+    padding: 8px 10px;
+  }
+
+  .resultado-datos {
+    gap: 15px;
+  }
+
+  .timeline-item {
+    gap: 12px;
+  }
 }

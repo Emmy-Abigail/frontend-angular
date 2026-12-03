@@ -1,9 +1,11 @@
+
 import { inject, Injectable, signal, computed } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { catchError, defer, finalize, Observable, of, Subscription, switchMap, tap, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ChangePasswordResponse, GoogleLoginRequest, LoginRequest, LoginResponse, UserProfile } from '../models/auth.models';
+import { LotesConductorService } from './lotes-conductor';
 
 @Injectable({
   providedIn: 'root',
@@ -11,6 +13,7 @@ import { ChangePasswordResponse, GoogleLoginRequest, LoginRequest, LoginResponse
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private lotesConductorService = inject(LotesConductorService);
 
   private tokenSignal = signal<string | null>(this.getStoredToken());
   private currentUserSignal = signal<UserProfile | null>(this.getStoredUser());
@@ -169,6 +172,10 @@ export class AuthService {
       ultimoLogin === 'operador';
 
     this.stopSessionPolling();
+
+    // Limpiar los datos del conductor antes de finalizar la sesión.
+    this.lotesConductorService.limpiarEstado();
+
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('sesion');
@@ -231,10 +238,13 @@ export class AuthService {
     });
   }
 
-  requestPasswordReset(correo: string): Observable<{ message: string }> {
+  requestPasswordReset(
+    correo: string,
+    recaptcha_token: string
+  ): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(
       `${environment.apiUrl}/auth/password-reset/request`,
-      { correo }
+      { correo, recaptcha_token }
     );
   }
 
@@ -263,6 +273,10 @@ export class AuthService {
       ultimoLogin === 'operador';
 
     this.stopSessionPolling();
+
+    // Limpiar los datos del conductor antes de finalizar la sesión.
+    this.lotesConductorService.limpiarEstado();
+
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('sesion');

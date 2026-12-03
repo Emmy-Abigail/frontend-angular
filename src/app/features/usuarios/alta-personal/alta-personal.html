@@ -1,3 +1,4 @@
+
 <div class="page-container">
 
   <!-- Breadcrumb -->
@@ -105,7 +106,7 @@
         </div>
       </div>
 
-      <!-- Fila Condicional para OPERADOR (Visily pág 10) -->
+      <!-- Fila Condicional para OPERADOR -->
       @if (rol === 'OPERADOR') {
         <div class="form-group full-width">
           <label for="sede">Sede</label>
@@ -115,8 +116,9 @@
             [(ngModel)]="id_sede"
             required
           >
+            <option [ngValue]="null" disabled>Selecciona una sede</option>
             @for (sede of sedes; track sede.id) {
-              <option [value]="sede.id">
+              <option [ngValue]="sede.id">
                 {{ sede.nombre }}
               </option>
             }
@@ -124,7 +126,7 @@
         </div>
       }
 
-      <!-- Fila Condicional para CONDUCTOR (Visily pág 11) -->
+      <!-- Fila Condicional para CONDUCTOR -->
       @if (rol === 'CONDUCTOR') {
         <div class="form-row">
           <div class="form-group">
@@ -186,7 +188,7 @@
 
 </div>
 
-<!-- Modal Flotante de Éxito con Credencial Temporal (Visily 11.5) -->
+<!-- Modal Flotante de Éxito con Credencial Temporal -->
 @if (usuarioCreado) {
   <div class="modal-backdrop">
     <div class="modal-card">

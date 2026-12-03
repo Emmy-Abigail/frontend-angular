@@ -1,4 +1,3 @@
-
 <section class="tracking">
   <div class="tracking-container">
 
@@ -22,6 +21,10 @@
           autocomplete="off"
           [(ngModel)]="codigo"
         />
+      </div>
+
+      <div class="recaptcha-wrap">
+        <div id="recaptcha-tracking"></div>
       </div>
 
       @if (error) {

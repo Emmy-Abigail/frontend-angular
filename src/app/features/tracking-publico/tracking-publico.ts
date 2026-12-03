@@ -1,9 +1,18 @@
-
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  effect,
+  inject,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+
 import { TrackingService } from '../../core/services/tracking.service';
+import { RecaptchaService } from '../../core/services/recaptcha.service';
+import { ThemeService } from '../../core/services/theme.service';
+
 import {
   TrackingEvento,
   TrackingResponse,
@@ -23,11 +32,26 @@ interface EtapaSeguimiento {
   styleUrl: './tracking-publico.css',
   templateUrl: './tracking-publico.html',
 })
-export class TrackingPublico {
+export class TrackingPublico implements AfterViewInit {
   private trackingService = inject(TrackingService);
+  private recaptchaService = inject(RecaptchaService);
+  private themeService = inject(ThemeService);
   private cdr = inject(ChangeDetectorRef);
 
   private consultaActual = 0;
+  private viewReady = false;
+
+  private recaptchaWidgetId: number | null = null;
+
+  recaptchaToken = '';
+
+  private themeEffect = effect(() => {
+    const theme = this.themeService.theme();
+
+    if (this.viewReady) {
+      this.renderRecaptcha(theme);
+    }
+  });
 
   readonly etapasBase = [
     { codigo: 'EN_ALMACEN', nombre: 'En Almacén' },
@@ -42,6 +66,38 @@ export class TrackingPublico {
   cargando = false;
   error = '';
   fechaConsulta: Date | null = null;
+
+  ngAfterViewInit(): void {
+    this.viewReady = true;
+    this.renderRecaptcha(this.themeService.theme());
+  }
+
+  private renderRecaptcha(theme: 'light' | 'dark'): void {
+    this.recaptchaToken = '';
+    this.recaptchaWidgetId = null;
+
+    this.recaptchaService
+      .render(
+        'recaptcha-tracking',
+        (token: string) => {
+          this.recaptchaToken = token;
+          this.error = '';
+          this.cdr.markForCheck();
+        },
+        () => {
+          this.recaptchaToken = '';
+          this.cdr.markForCheck();
+        },
+        theme
+      )
+      .then((widgetId) => {
+        if (widgetId !== null) {
+          this.recaptchaWidgetId = widgetId;
+        }
+
+        this.cdr.markForCheck();
+      });
+  }
 
   get esFallido(): boolean {
     return this.resultado?.estado.codigo === 'FALLIDO';
@@ -115,7 +171,6 @@ export class TrackingPublico {
   }
 
   consultarEnvio(): void {
-    // Limpiar el resultado anterior incluso si el nuevo código es inválido.
     this.resultado = null;
     this.fechaConsulta = null;
     this.error = '';
@@ -152,6 +207,20 @@ export class TrackingPublico {
     codigo: string,
     conservarResultado: boolean
   ): void {
+    if (this.cargando) {
+      return;
+    }
+
+    const token =
+      this.recaptchaToken ||
+      this.recaptchaService.getResponse(this.recaptchaWidgetId);
+
+    if (!token) {
+      this.error = 'Completa la verificación reCAPTCHA antes de continuar.';
+      this.cdr.markForCheck();
+      return;
+    }
+
     const numeroConsulta = ++this.consultaActual;
 
     this.error = '';
@@ -162,8 +231,9 @@ export class TrackingPublico {
     }
 
     this.cargando = true;
+    this.cdr.markForCheck();
 
-    this.trackingService.getTracking(codigo).subscribe({
+    this.trackingService.getTracking(codigo, token).subscribe({
       next: (respuesta: TrackingResponse) => {
         if (numeroConsulta !== this.consultaActual) {
           return;
@@ -172,6 +242,8 @@ export class TrackingPublico {
         this.resultado = respuesta;
         this.fechaConsulta = new Date();
         this.cargando = false;
+
+        this.reiniciarRecaptcha();
         this.cdr.markForCheck();
       },
 
@@ -182,7 +254,23 @@ export class TrackingPublico {
 
         this.cargando = false;
 
-        if (err.status === 404) {
+        const errCode =
+          err.error?.code ??
+          err.error?.error ??
+          err.error?.codigo;
+
+        if (errCode === 'captcha_invalido') {
+          this.error =
+            err.error?.message ||
+            'La verificación CAPTCHA es inválida o ha expirado. Vuelve a marcar la casilla.';
+        } else if (
+          errCode === 'captcha_no_disponible' ||
+          err.status === 503
+        ) {
+          this.error =
+            err.error?.message ||
+            'No se pudo verificar el reCAPTCHA. Intenta nuevamente en unos segundos.';
+        } else if (err.status === 404) {
           this.error =
             'No encontramos un envío con ese código de seguimiento.';
         } else if (err.status === 422) {
@@ -196,8 +284,14 @@ export class TrackingPublico {
             'No fue posible consultar el envío. Inténtalo nuevamente más tarde.';
         }
 
+        this.reiniciarRecaptcha();
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private reiniciarRecaptcha(): void {
+    this.recaptchaService.reset(this.recaptchaWidgetId);
+    this.recaptchaToken = '';
   }
 }

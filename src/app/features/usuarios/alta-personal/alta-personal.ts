@@ -1,3 +1,4 @@
+
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -83,9 +84,7 @@ export class AltaPersonal implements OnInit {
     this.catalogService.getSedes().subscribe({
       next: (sedes) => {
         this.sedes = sedes;
-        if (this.sedes.length > 0 && !this.id_sede) {
-          this.id_sede = this.sedes[0].id;
-        }
+        // No preseleccionar ninguna sede: el usuario debe elegirla manualmente.
         this.cargandoCatalogos = false;
         this.cdr.markForCheck();
       },
@@ -158,17 +157,18 @@ export class AltaPersonal implements OnInit {
 
   onRolChange(): void {
     this.errorMsg = '';
+
     if (this.rol === 'OPERADOR') {
       this.id_tipo_vehiculo = null;
-      if (this.sedes.length > 0 && !this.id_sede) {
-        this.id_sede = this.sedes[0].id;
-      }
+      // La sede permanece sin seleccionar hasta que el usuario elija una.
+      this.id_sede = null;
     } else {
       this.id_sede = null;
       if (this.vehicleTypes.length > 0 && !this.id_tipo_vehiculo) {
         this.id_tipo_vehiculo = this.vehicleTypes[0].id;
       }
     }
+
     this.cdr.markForCheck();
   }
 
@@ -270,4 +270,3 @@ export class AltaPersonal implements OnInit {
     this.router.navigate(['/admin/usuarios']);
   }
 }
-
