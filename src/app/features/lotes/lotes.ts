@@ -27,6 +27,7 @@ interface Lote {
   version?: number;
   sede?: string;
   fechaCreacion?: string;
+  fechaCreacionOrden?: number;
   paqueteMasAntiguo?: string;
 }
 
@@ -68,7 +69,6 @@ export class Lotes implements OnInit {
     return 20;
   }
 
-
   private operadorService = inject(OperadorService);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
@@ -88,13 +88,13 @@ export class Lotes implements OnInit {
   conductorSeleccionadoId: number | null = null;
   mensajeValidacion = '';
 
-  // Vista de detalle del lote (Visily)
+  // Vista de detalle del lote
   detalleLoteAbierto = false;
   tipoDetalle: 'PREPARACION' | 'DESPACHADO' = 'PREPARACION';
   cargandoDetalle = false;
   paquetesLote: Paquete[] = [];
 
-  // Contadores para el card de Despacho (Visily Imagen 1)
+  // Contadores para el card de Despacho
   conteoEntregados = 0;
   conteoFallidos = 0;
   conteoEnRuta = 0;
@@ -111,7 +111,6 @@ export class Lotes implements OnInit {
     this.cargandoLotes = true;
     this.mensajeErrorLotes = '';
 
-    // Consultamos todos los lotes de la sede sin filtro de estado para no enviar valores inválidos
     this.operadorService.listarLotes(undefined, 1, 100).subscribe({
       next: (res) => {
         this.cargandoLotes = false;
@@ -123,13 +122,18 @@ export class Lotes implements OnInit {
         for (const l of items) {
           let horaInicio = '08:00';
           let fechaCreacionStr = '';
+
           if (l.created_at) {
             const d = new Date(l.created_at);
             if (!isNaN(d.getTime())) {
-              horaInicio = d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+              horaInicio = d.toLocaleTimeString('es-PE', {
+                hour: '2-digit',
+                minute: '2-digit',
+              });
               fechaCreacionStr = `${d.toLocaleDateString('es-PE')} ${horaInicio}`;
             }
           }
+
           const cant = l.cantidad_paquetes ?? l.total_paquetes ?? 0;
           const maxP = l.capacidad_paquetes || 20;
 
@@ -137,7 +141,10 @@ export class Lotes implements OnInit {
           if (l.despachado_at || l.created_at) {
             const d = new Date(l.despachado_at || l.created_at);
             if (!isNaN(d.getTime())) {
-              horaDesp = d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+              horaDesp = d.toLocaleTimeString('es-PE', {
+                hour: '2-digit',
+                minute: '2-digit',
+              });
             }
           }
 
@@ -146,18 +153,30 @@ export class Lotes implements OnInit {
           else if (l.estado === 'CERRADO') estadoDesp = 'CERRADO';
           else if (l.estado === 'ASIGNADO') estadoDesp = 'ASIGNADO';
 
+          const vehiculoNombre = l.vehiculo?.nombre || l.vehiculo;
+          const capacidadPeso = this.obtenerCapacidadPeso(
+            vehiculoNombre,
+            l.capacidad_peso_kg,
+          );
+
           const loteObj: Lote = {
             id: l.id,
             codigo: l.codigo || `L-${l.id}`,
             zona: l.zona_destino?.nombre || l.zona || 'Zona Sur',
-            vehiculo: l.vehiculo?.nombre || l.vehiculo || 'Motorizado',
+            vehiculo: vehiculoNombre || 'Motorizado',
             paquetes: cant,
             capacidadPaquetes: maxP,
             peso: Number(l.peso_total_kg || 0),
-            capacidadPeso: this.obtenerCapacidadPeso(l.vehiculo?.nombre || l.vehiculo, l.capacidad_peso_kg),
+            capacidadPeso,
             horaInicio,
             fechaCreacion: fechaCreacionStr,
-            completo: cant >= maxP || (this.obtenerCapacidadPeso(l.vehiculo?.nombre || l.vehiculo, l.capacidad_peso_kg) > 0 && Number(l.peso_total_kg || 0) >= this.obtenerCapacidadPeso(l.vehiculo?.nombre || l.vehiculo, l.capacidad_peso_kg)),
+            fechaCreacionOrden: l.created_at
+              ? new Date(l.created_at).getTime()
+              : Number.MAX_SAFE_INTEGER,
+            completo:
+              cant >= maxP ||
+              (capacidadPeso > 0 &&
+                Number(l.peso_total_kg || 0) >= capacidadPeso),
             responsable: l.conductor?.nombres || l.responsable || 'Sin conductor',
             placa: l.conductor?.placa || l.placa || '-',
             estadoDespacho: estadoDesp,
@@ -172,6 +191,13 @@ export class Lotes implements OnInit {
             despachados.push(loteObj);
           }
         }
+
+        // Ordenar los lotes en preparación: del más antiguo al más reciente.
+        preparacion.sort(
+          (a, b) =>
+            (a.fechaCreacionOrden ?? Number.MAX_SAFE_INTEGER) -
+            (b.fechaCreacionOrden ?? Number.MAX_SAFE_INTEGER),
+        );
 
         this.lotesPreparacion = preparacion;
         this.lotesDespachados = despachados;
@@ -233,6 +259,7 @@ export class Lotes implements OnInit {
             if (detalle.version !== undefined && this.loteSeleccionado) {
               this.loteSeleccionado.version = detalle.version;
             }
+
             if (detalle.conductores_disponibles) {
               this.conductores = detalle.conductores_disponibles.map((c: any) => ({
                 id: c.id,
@@ -242,6 +269,7 @@ export class Lotes implements OnInit {
                 lotesPendientes: c.lotes_pendientes ?? c.lotesPendientes ?? 0,
               }));
             }
+
             this.cdr.markForCheck();
           }
         },
@@ -256,9 +284,11 @@ export class Lotes implements OnInit {
     this.modalDespachoAbierto = false;
     this.modalConfirmacionAbierta = false;
     this.conflictoDespacho = false;
+
     if (!this.detalleLoteAbierto) {
       this.loteSeleccionado = null;
     }
+
     this.conductorSeleccionadoId = null;
     this.mensajeValidacion = '';
   }
@@ -328,8 +358,11 @@ export class Lotes implements OnInit {
       },
       error: (err) => {
         if (err.status === 409) {
-          this.mensajeValidacion = err.error?.message || 'Este lote ya fue despachado por otro operador.';
+          this.mensajeValidacion =
+            err.error?.message ||
+            'Este lote ya fue despachado por otro operador.';
           this.mostrarConflictoDespacho();
+
           if (lote.id) {
             this.operadorService.obtenerLote(lote.id).subscribe({
               next: (d) => {
@@ -341,8 +374,10 @@ export class Lotes implements OnInit {
             });
           }
         } else {
-          this.mensajeValidacion = err.error?.message || 'Error al despachar el lote.';
+          this.mensajeValidacion =
+            err.error?.message || 'Error al despachar el lote.';
         }
+
         this.cdr.markForCheck();
       },
     });
@@ -361,12 +396,9 @@ export class Lotes implements OnInit {
   }
 
   // -----------------------------
-  // Vistas de Detalle (Visily)
+  // Vistas de Detalle
   // -----------------------------
 
-  /**
-   * Clic en "Ver paquetes" en Lotes en Preparación (Visily Imagen 2)
-   */
   verPaquetes(lote: Lote): void {
     this.tipoDetalle = 'PREPARACION';
     this.loteSeleccionado = lote;
@@ -374,9 +406,6 @@ export class Lotes implements OnInit {
     this.cargarDetalleLote(lote);
   }
 
-  /**
-   * Clic en "Ver Lote" en Lotes Despachados (Visily Imagen 1)
-   */
   verLote(lote: Lote): void {
     this.tipoDetalle = 'DESPACHADO';
     this.loteSeleccionado = lote;
@@ -416,6 +445,7 @@ export class Lotes implements OnInit {
 
         const allPackages: any[] = packagesRes?.data ?? [];
         const packageMap = new Map<string, any>();
+
         for (const p of allPackages) {
           if (p.tracking_id) {
             packageMap.set(p.tracking_id, p);
@@ -426,31 +456,45 @@ export class Lotes implements OnInit {
           if (batchRes.version !== undefined && this.loteSeleccionado) {
             this.loteSeleccionado.version = batchRes.version;
           }
+
           if (batchRes.vehiculo && this.loteSeleccionado) {
             const vNom = batchRes.vehiculo.nombre || batchRes.vehiculo;
             this.loteSeleccionado.vehiculo = vNom;
-            this.loteSeleccionado.capacidadPeso = this.obtenerCapacidadPeso(vNom, batchRes.capacidad_peso_kg);
+            this.loteSeleccionado.capacidadPeso = this.obtenerCapacidadPeso(
+              vNom,
+              batchRes.capacidad_peso_kg,
+            );
           }
+
           if (batchRes.conductor && this.loteSeleccionado) {
-            this.loteSeleccionado.responsable = batchRes.conductor.nombres || this.loteSeleccionado.responsable;
-            this.loteSeleccionado.placa = batchRes.conductor.placa || this.loteSeleccionado.placa;
+            this.loteSeleccionado.responsable =
+              batchRes.conductor.nombres || this.loteSeleccionado.responsable;
+            this.loteSeleccionado.placa =
+              batchRes.conductor.placa || this.loteSeleccionado.placa;
           }
+
           if (batchRes.sede?.nombre && this.loteSeleccionado) {
             this.loteSeleccionado.sede = batchRes.sede.nombre;
           }
+
           if (batchRes.created_at && this.loteSeleccionado) {
             const d = new Date(batchRes.created_at);
             this.loteSeleccionado.fechaCreacion = !isNaN(d.getTime())
-              ? `${d.toLocaleDateString('es-PE')} ${d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`
+              ? `${d.toLocaleDateString('es-PE')} ${d.toLocaleTimeString('es-PE', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}`
               : batchRes.created_at;
           }
 
           // Progreso por estado de backend
           const porEstado = batchRes.progreso?.por_estado;
+
           if (porEstado) {
             this.conteoEntregados = porEstado.ENTREGADO ?? 0;
             this.conteoFallidos = porEstado.FALLIDO ?? 0;
-            this.conteoEnRuta = (porEstado.EN_RUTA ?? 0) + (porEstado.ASIGNADO ?? 0);
+            this.conteoEnRuta =
+              (porEstado.EN_RUTA ?? 0) + (porEstado.ASIGNADO ?? 0);
           }
 
           const rawPkgs: any[] = batchRes.paquetes ?? batchRes.paradas ?? [];
@@ -461,10 +505,20 @@ export class Lotes implements OnInit {
 
             let fechaStr = '-';
             const fIngreso = p.fecha_ingreso || matched?.fecha_ingreso;
+
             if (fIngreso) {
               const d = new Date(fIngreso);
+
               if (!isNaN(d.getTime())) {
-                fechaStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')} ${d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
+                fechaStr = `${d.getDate().toString().padStart(2, '0')}/${(
+                  d.getMonth() + 1
+                )
+                  .toString()
+                  .padStart(2, '0')} ${d.toLocaleTimeString('es-PE', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}`;
+
                 if (!earliestDate || d < earliestDate) {
                   earliestDate = d;
                 }
@@ -473,18 +527,34 @@ export class Lotes implements OnInit {
               }
             }
 
-            const estadoLimpio = (p.estado || matched?.estado?.codigo || 'EN_ALMACEN')
+            const estadoLimpio = (
+              p.estado ||
+              matched?.estado?.codigo ||
+              'EN_ALMACEN'
+            )
               .replace(/_/g, ' ')
               .toUpperCase() as EstadoPaquete;
 
-            const destNombre = matched?.destinatario?.nombres || p.destinatario?.nombres || p.destinatario || 'Cliente';
-            const receptorNombre = matched?.destinatario?.nombres || p.receptor || destNombre;
-            const distritoNombre = p.distrito?.nombre || matched?.destino?.distrito || (typeof p.distrito === 'string' ? p.distrito : 'Lima');
-            const dirTexto = matched?.direccion || p.direccion || distritoNombre;
+            const destNombre =
+              matched?.destinatario?.nombres ||
+              p.destinatario?.nombres ||
+              p.destinatario ||
+              'Cliente';
+
+            const receptorNombre =
+              matched?.destinatario?.nombres || p.receptor || destNombre;
+
+            const distritoNombre =
+              p.distrito?.nombre ||
+              matched?.destino?.distrito ||
+              (typeof p.distrito === 'string' ? p.distrito : 'Lima');
+
+            const dirTexto =
+              matched?.direccion || p.direccion || distritoNombre;
 
             return {
-              id: p.id ?? matched?.id ?? (idx + 1),
-              parada: p.orden_parada ?? (idx + 1),
+              id: p.id ?? matched?.id ?? idx + 1,
+              parada: p.orden_parada ?? idx + 1,
               tracking: p.tracking_id || p.tracking || '',
               destinatario: destNombre,
               receptor: receptorNombre,
@@ -498,15 +568,33 @@ export class Lotes implements OnInit {
 
           if (earliestDate && this.loteSeleccionado) {
             const d: Date = earliestDate;
-            this.loteSeleccionado.paqueteMasAntiguo = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')} ${d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`;
+            this.loteSeleccionado.paqueteMasAntiguo = `${d
+              .getDate()
+              .toString()
+              .padStart(2, '0')}/${(d.getMonth() + 1)
+              .toString()
+              .padStart(2, '0')} ${d.toLocaleTimeString('es-PE', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}`;
           }
 
           if (!porEstado) {
-            this.conteoEntregados = this.paquetesLote.filter((pkg) => pkg.estado === 'ENTREGADO').length;
-            this.conteoFallidos = this.paquetesLote.filter((pkg) => pkg.estado === 'FALLIDO').length;
-            this.conteoEnRuta = this.paquetesLote.filter((pkg) => pkg.estado === 'EN RUTA' || pkg.estado === 'ASIGNADO').length;
+            this.conteoEntregados = this.paquetesLote.filter(
+              (pkg) => pkg.estado === 'ENTREGADO',
+            ).length;
+
+            this.conteoFallidos = this.paquetesLote.filter(
+              (pkg) => pkg.estado === 'FALLIDO',
+            ).length;
+
+            this.conteoEnRuta = this.paquetesLote.filter(
+              (pkg) =>
+                pkg.estado === 'EN RUTA' || pkg.estado === 'ASIGNADO',
+            ).length;
           }
         }
+
         this.cdr.markForCheck();
       },
       error: () => {

@@ -1214,7 +1214,9 @@ export class DetallePaquete implements AfterViewInit, OnDestroy {
 
   private cargarPaquete(tracking: string): void {
     this.cargando = true;
+    this.paquete = null;
     this.errorMensaje = '';
+    this.cdr.markForCheck();
 
     this.operadorService.obtenerPaquete(tracking).subscribe({
       next: (res) => {

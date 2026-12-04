@@ -143,14 +143,22 @@
 
         <tr *ngIf="paquetesVisibles.length === 0">
           <td colspan="8" class="empty-state">
-            <svg class="empty-icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-      </svg>
+            <svg
+              class="empty-icon"
+              viewBox="0 0 24 24"
+              width="40"
+              height="40"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+
             <strong>No se encontraron paquetes</strong>
-            <span>
-              Prueba modificando los filtros de búsqueda.
-            </span>
+            <span>Prueba modificando los filtros de búsqueda.</span>
           </td>
         </tr>
       </tbody>
@@ -169,6 +177,8 @@
   </p>
 
   <nav class="pagination" aria-label="Paginación">
+
+    <!-- Página anterior -->
     <button
       type="button"
       class="page-button arrow-button"
@@ -179,17 +189,31 @@
       ‹
     </button>
 
-    <button
-      type="button"
-      class="page-button"
-      *ngFor="let pagina of paginas"
-      [class.current-page]="paginaActual === pagina"
-      [attr.aria-current]="paginaActual === pagina ? 'page' : null"
-      (click)="cambiarPagina(pagina)"
-    >
-      {{ pagina }}
-    </button>
+    <!-- Números de página -->
+    <ng-container *ngFor="let pagina of paginas">
+      <button
+        type="button"
+        class="page-button"
+        [class.current-page]="paginaActual === pagina"
+        [attr.aria-current]="paginaActual === pagina ? 'page' : null"
+        (click)="cambiarPagina(pagina)"
+      >
+        {{ pagina }}
+      </button>
 
+      <!-- Separador antes de la última página -->
+      <button
+        *ngIf="pagina === paginas[paginas.length - 2] && mostrarElipsis"
+        type="button"
+        class="page-button"
+        disabled
+        aria-label="Páginas omitidas"
+      >
+        ...
+      </button>
+    </ng-container>
+
+    <!-- Página siguiente -->
     <button
       type="button"
       class="page-button arrow-button"
@@ -199,6 +223,7 @@
     >
       ›
     </button>
+
   </nav>
 </footer>
 

@@ -1,3 +1,4 @@
+
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -34,6 +35,7 @@ export class ConsultaPaquetes {
   private readonly router = inject(Router);
   private readonly operadorService = inject(OperadorService);
   private readonly cdr = inject(ChangeDetectorRef);
+
   busqueda = '';
   estadoSeleccionado = 'TODOS';
   fechaDesde = '';
@@ -50,6 +52,7 @@ export class ConsultaPaquetes {
   mensajeError = '';
   totalItems = 0;
   totalPaginasServidor = 1;
+
   private readonly cacheRemitentes = new Map<number | string, string>();
 
   constructor() {
@@ -70,7 +73,9 @@ export class ConsultaPaquetes {
     }).subscribe({
       next: (res) => {
         this.cargando = false;
+
         const items = res?.data ?? [];
+
         if (res?.meta) {
           this.totalPaginasServidor = res.meta.total_pages || 1;
           this.totalItems = res.meta.total || 0;
@@ -82,13 +87,25 @@ export class ConsultaPaquetes {
         this.paquetes = items.map((pkg: any) => {
           let fechaStr = '-';
           let horaStr = '-';
+
           if (pkg.fecha_ingreso) {
             const d = new Date(pkg.fecha_ingreso);
-            fechaStr = !isNaN(d.getTime()) ? d.toLocaleDateString('es-PE') : pkg.fecha_ingreso;
-            horaStr = !isNaN(d.getTime()) ? d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : '';
+
+            fechaStr = !isNaN(d.getTime())
+              ? d.toLocaleDateString('es-PE')
+              : pkg.fecha_ingreso;
+
+            horaStr = !isNaN(d.getTime())
+              ? d.toLocaleTimeString('es-PE', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : '';
           }
 
-          const estadoCodigo = (pkg.estado?.codigo || pkg.estado || 'EN_ALMACEN')
+          const estadoCodigo = (
+            pkg.estado?.codigo || pkg.estado || 'EN_ALMACEN'
+          )
             .replace(/_/g, ' ')
             .toUpperCase() as EstadoPaquete;
 
@@ -98,23 +115,45 @@ export class ConsultaPaquetes {
 
           let remitNombre = typeof pkg.remitente === 'string' && pkg.remitente !== '-'
             ? pkg.remitente
-            : (pkg.remitente?.nombres || pkg.remitente?.nombres_razon_social || pkg.remitente?.razon_social || pkg.remitente?.nombre || pkg.remitente_nombres || pkg.remitente_nombre || '-');
+            : (
+                pkg.remitente?.nombres ||
+                pkg.remitente?.nombres_razon_social ||
+                pkg.remitente?.razon_social ||
+                pkg.remitente?.nombre ||
+                pkg.remitente_nombres ||
+                pkg.remitente_nombre ||
+                '-'
+              );
 
           const cacheKey = pkg.id ?? pkg.tracking_id ?? pkg.tracking;
+
           if (remitNombre === '-' && cacheKey && this.cacheRemitentes.has(cacheKey)) {
             remitNombre = this.cacheRemitentes.get(cacheKey)!;
           }
 
-          const distritoNombre = pkg.destino?.distrito || (typeof pkg.destino === 'string' ? pkg.destino : '-');
+          const distritoNombre = pkg.destino?.distrito ||
+            (typeof pkg.destino === 'string' ? pkg.destino : '-');
 
-          // Si el listado general no devolvió remitente, enriquecer con el detalle
+          // Si el listado no devolvió remitente, enriquecer con el detalle.
           if (remitNombre === '-' && pkg.id) {
             this.operadorService.obtenerPaquete(pkg.id).subscribe({
               next: (detalle) => {
-                const nombreDetalle = detalle?.remitente?.nombres || detalle?.remitente?.nombres_razon_social || detalle?.remitente?.razon_social || detalle?.remitente?.nombre || '';
+                const nombreDetalle =
+                  detalle?.remitente?.nombres ||
+                  detalle?.remitente?.nombres_razon_social ||
+                  detalle?.remitente?.razon_social ||
+                  detalle?.remitente?.nombre ||
+                  '';
+
                 if (nombreDetalle) {
                   this.cacheRemitentes.set(cacheKey, nombreDetalle);
-                  const encontrado = this.paquetes.find(p => p.id === pkg.id || p.tracking === (pkg.tracking_id || pkg.tracking));
+
+                  const encontrado = this.paquetes.find(
+                    p =>
+                      p.id === pkg.id ||
+                      p.tracking === (pkg.tracking_id || pkg.tracking)
+                  );
+
                   if (encontrado) {
                     encontrado.remitente = nombreDetalle;
                     this.cdr.markForCheck();
@@ -137,12 +176,14 @@ export class ConsultaPaquetes {
             horaIngreso: horaStr,
           };
         });
+
         this.cdr.markForCheck();
       },
       error: (err) => {
         this.cargando = false;
         this.paquetes = [];
-        this.mensajeError = err.error?.message || 'Error al consultar paquetes del servidor.';
+        this.mensajeError =
+          err.error?.message || 'Error al consultar paquetes del servidor.';
         this.cdr.markForCheck();
       },
     });
@@ -161,6 +202,7 @@ export class ConsultaPaquetes {
 
       const estadoFiltroNorm = this.estadoSeleccionado.replace(/\s+/g, '_').toUpperCase();
       const estadoPaqueteNorm = paquete.estado.replace(/\s+/g, '_').toUpperCase();
+
       const coincideEstado =
         this.estadoSeleccionado === 'TODOS' ||
         estadoPaqueteNorm === estadoFiltroNorm;
@@ -188,11 +230,43 @@ export class ConsultaPaquetes {
     return this.paquetes;
   }
 
+  // Máximo cinco botones numéricos, incluyendo siempre la última página.
   get paginas(): number[] {
-    return Array.from(
-      { length: this.totalPaginas },
-      (_, indice) => indice + 1,
-    );
+    const total = this.totalPaginas;
+
+    if (total <= 5) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+
+    if (this.paginaActual <= 3) {
+      return [1, 2, 3, 4, total];
+    }
+
+    if (this.paginaActual >= total - 2) {
+      return [
+        total - 4,
+        total - 3,
+        total - 2,
+        total - 1,
+        total,
+      ];
+    }
+
+    return [
+      this.paginaActual - 1,
+      this.paginaActual,
+      this.paginaActual + 1,
+      this.paginaActual + 2,
+      total,
+    ];
+  }
+
+  get mostrarElipsis(): boolean {
+    if (this.totalPaginas <= 5) {
+      return false;
+    }
+
+    return this.paginaActual < this.totalPaginas - 2;
   }
 
   get totalRegistros(): number {
@@ -211,7 +285,11 @@ export class ConsultaPaquetes {
   }
 
   cambiarPagina(pagina: number): void {
-    if (pagina >= 1 && pagina <= this.totalPaginas && pagina !== this.paginaActual) {
+    if (
+      pagina >= 1 &&
+      pagina <= this.totalPaginas &&
+      pagina !== this.paginaActual
+    ) {
       this.paginaActual = pagina;
       this.cargarPaquetes();
     }
@@ -230,9 +308,11 @@ export class ConsultaPaquetes {
 
   formatearFecha(fecha: string): string {
     const [anio, mes, dia] = fecha.split('-');
+
     if (!anio || !mes || !dia) {
       return fecha;
     }
+
     return `${dia}/${mes}`;
   }
 }
