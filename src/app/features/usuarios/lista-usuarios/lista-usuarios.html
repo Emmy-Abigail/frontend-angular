@@ -1,6 +1,5 @@
 <div class="page-container">
 
-  <!-- Encabezado de página según Visily Pantalla 12 -->
   <div class="page-header">
     <div class="header-text">
       <h1 class="page-title">Personal Registrado</h1>
@@ -8,7 +7,6 @@
     </div>
   </div>
 
-  <!-- Barra de Filtros y Acción -->
   <div class="toolbar-row">
     <div class="filters-left">
       <div class="filter-item">
@@ -37,7 +35,6 @@
     </div>
   </div>
 
-  <!-- Tabla de Personal Registrado -->
   <div class="table-container">
 
     @if (cargando) {
@@ -57,7 +54,7 @@
               <th>NOMBRE</th>
               <th>DNI</th>
               <th>CORREO</th>
-              <th>ROLE</th>
+              <th>ROL</th>
               <th>SEDE/VEHÍCULO</th>
               <th>ESTADO</th>
               <th class="col-action">ACCIÓN</th>
@@ -66,7 +63,7 @@
           <tbody>
             @for (user of usuariosFiltrados; track user.id) {
               <tr>
-                <td class="col-nombre font-semibold">{{ user.nombres }}</td>
+                <td class="col-nombre">{{ user.nombres }}</td>
                 <td class="col-dni">{{ user.dni || '—' }}</td>
                 <td class="col-correo">{{ user.correo }}</td>
                 <td>
@@ -82,7 +79,13 @@
                   {{ user.sede_nombre || user.tipo_vehiculo || '—' }}
                 </td>
                 <td class="col-estado">
-                  {{ user.activo ? 'Activo' : 'Inactivo' }}
+                  <span
+                    class="status-pill"
+                    [class.status-active]="user.activo"
+                    [class.status-inactive]="!user.activo"
+                  >
+                    {{ user.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
                 </td>
                 <td class="col-action">
                   <button
@@ -111,7 +114,6 @@
 
 </div>
 
-<!-- Modal Flotante de Confirmación para Desactivar / Activar Usuario (Visily Pantalla 13) -->
 @if (usuarioConfirmarEstado) {
   <div class="modal-backdrop">
     <div class="modal-card">
@@ -137,17 +139,22 @@
       </h2>
 
       <p class="modal-confirm-subtitle">
-        {{ usuarioConfirmarEstado.user.nombres }} · {{ usuarioConfirmarEstado.user.rol === 'OPERADOR' ? 'Operador' : 'Conductor' }} · {{ usuarioConfirmarEstado.user.sede_nombre || usuarioConfirmarEstado.user.tipo_vehiculo || 'Asignado' }}
+        {{ usuarioConfirmarEstado.user.nombres }} ·
+        {{ usuarioConfirmarEstado.user.rol === 'OPERADOR' ? 'Operador' : 'Conductor' }} ·
+        {{ usuarioConfirmarEstado.user.sede_nombre || usuarioConfirmarEstado.user.tipo_vehiculo || 'Asignado' }}
       </p>
 
-      <p class="modal-confirm-description" style="font-size: 0.875rem; color: #64748b; margin-top: 0.5rem; text-align: center;">
-        {{ usuarioConfirmarEstado.accion === 'desactivar' ? 'El usuario perderá el acceso temporal al sistema hasta que sea reactivado.' : 'El usuario podrá volver a iniciar sesión y acceder a sus funciones con normalidad.' }}
+      <p class="modal-confirm-description">
+        {{ usuarioConfirmarEstado.accion === 'desactivar'
+          ? 'El usuario perderá el acceso temporal al sistema hasta que sea reactivado.'
+          : 'El usuario podrá volver a iniciar sesión y acceder a sus funciones con normalidad.' }}
       </p>
 
       <div class="modal-confirm-actions">
         <button type="button" class="btn-cancel" (click)="cerrarModalConfirmacion()">
           Cancelar
         </button>
+
         <button type="button" class="btn-confirm" (click)="confirmarAccionEstado()">
           Confirmar
         </button>
@@ -157,3 +164,52 @@
   </div>
 }
 
+@if (avisoError) {
+  <div class="modal-backdrop error-backdrop" (click)="cerrarAvisoError()">
+    <div
+      class="modal-card error-modal-card"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="error-modal-title"
+      aria-describedby="error-modal-description"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-badge-container">
+        <div class="error-icon-badge">
+          <svg
+            viewBox="0 0 24 24"
+            width="30"
+            height="30"
+            fill="none"
+            stroke="#e11d48"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+        </div>
+      </div>
+
+      <h2 id="error-modal-title" class="modal-confirm-title">
+        {{ avisoError.titulo }}
+      </h2>
+
+      <p id="error-modal-description" class="error-modal-description">
+        {{ avisoError.descripcion }}
+      </p>
+
+      <div class="modal-confirm-actions">
+        <button
+          type="button"
+          class="btn-confirm error-close-button"
+          (click)="cerrarAvisoError()"
+        >
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+}

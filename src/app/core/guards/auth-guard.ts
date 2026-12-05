@@ -14,7 +14,17 @@ export const authGuard: CanActivateFn = (route) => {
     if (requiredRol === 'conductor' || requiredRol === 'CONDUCTOR') {
       return router.parseUrl('/login/conductor');
     }
+    if (requiredRol === 'operador' || requiredRol === 'OPERADOR') {
+      return router.parseUrl('/login/operador');
+    }
     return router.parseUrl('/login/admin');
+  }
+
+  // Mismo criterio que el backend (MustChangePasswordMiddleware): bloquea
+  // cualquier pantalla protegida hasta que complete el cambio obligatorio.
+  // /cambiar-contrasena no tiene este guard, así que no hay riesgo de bucle.
+  if (user.debe_cambiar_password) {
+    return router.parseUrl('/cambiar-contrasena');
   }
 
   if (requiredRol) {

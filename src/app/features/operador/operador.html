@@ -1,115 +1,677 @@
-<div class="admin-layout-container">
+<form
+  class="package-layout"
+  autocomplete="off"
+  (ngSubmit)="registrarPaquete()">
 
-  <!-- Sidebar del Operador (Visily Pantalla 14) -->
-  <aside class="sidebar">
-
-    <!-- Brand / Logo -->
-    <div class="sidebar-header">
-      <div class="brand-cube">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#ffffff" stroke-width="2">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-          <line x1="12" y1="22.08" x2="12" y2="12"></line>
-        </svg>
-      </div>
-      <div class="brand-text">
-        <span class="brand-name">RIVA</span>
-        <span class="brand-version">Pro v1.0</span>
-      </div>
-    </div>
-
-    <!-- Menú de Operador -->
-    <nav class="sidebar-nav">
-      <a href="javascript:void(0)" class="nav-item">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="16"></line>
-          <line x1="8" y1="12" x2="16" y2="12"></line>
-        </svg>
-        <span>Registro de Paquete</span>
-      </a>
-
-      <a href="javascript:void(0)" class="nav-item">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <span>Consulta de Paquetes</span>
-      </a>
-
-      <a href="javascript:void(0)" class="nav-item">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7"></rect>
-          <rect x="14" y="3" width="7" height="7"></rect>
-          <rect x="14" y="14" width="7" height="7"></rect>
-          <rect x="3" y="14" width="7" height="7"></rect>
-        </svg>
-        <span>Gestión de Lotes</span>
-      </a>
-
-      <a href="javascript:void(0)" class="nav-item">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="18" y1="20" x2="18" y2="10"></line>
-          <line x1="12" y1="20" x2="12" y2="4"></line>
-          <line x1="6" y1="20" x2="6" y2="14"></line>
-        </svg>
-        <span>Dashboard</span>
-      </a>
-    </nav>
-
-    <!-- Perfil del usuario en la parte inferior -->
-    <div class="sidebar-footer">
-      <div class="user-chip" (click)="cerrarSesion()" title="Haga clic para cerrar sesión">
-        <div class="avatar-badge">
-          <span>OP</span>
-        </div>
-        <div class="user-details">
-          <span class="user-name">{{ currentUser()?.nombres || 'Operador' }}</span>
-          <span class="user-email">{{ currentUser()?.correo || 'operador@riva.pe' }}</span>
-        </div>
-      </div>
-    </div>
-
-  </aside>
-
-  <!-- Contenido Principal -->
-  <div class="main-wrapper">
-
-    <!-- Header superior según Visily Pantalla 14 -->
-    <header class="top-header">
-      <div class="header-breadcrumb">
-        <span>Inicio</span>
-      </div>
-
-      <div class="header-profile-badge">
-        <div class="profile-avatar-circle">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#334155" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-        </div>
-        <div class="profile-info-column">
-          <span class="profile-user-name">{{ currentUser()?.nombres || 'Ana Torres' }}</span>
-          <span class="profile-user-sede">{{ currentUser()?.sede?.nombre || 'Sede Sur' }}</span>
-        </div>
-        <button type="button" class="btn-logout-mini" (click)="cerrarSesion()" title="Cerrar sesión">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-        </button>
-      </div>
+  <div class="form-column">
+    <header class="page-heading">
+      <h1>Registro de Paquete</h1>
+      <p>
+        Ingrese los detalles del envío. El sistema calcula el precio y lo
+        asigna a un lote.
+      </p>
     </header>
 
-    <!-- Área de trabajo: Pantalla Temporal (Visily 14) -->
-    <main class="page-body">
-      <div class="temporal-screen-content">
-        <h1 class="temporal-title">Pantalla Temporal</h1>
-        <p class="temporal-desc">Pronto podrás registrar paquetes y armar lotes desde el menú</p>
+    <!-- 1. Remitente y destinatario -->
+    <section class="form-card">
+      <div class="card-title">
+        <h2>1. Remitente y destinatario</h2>
       </div>
-    </main>
 
+      <div class="people-grid">
+        <!-- SECCIÓN REMITENTE -->
+        <div class="person-section">
+          <h3>REMITENTE</h3>
+
+          <div class="sender-document-row">
+            <div class="field">
+              <label>Tipo de documento</label>
+
+              <div class="document-toggle" role="radiogroup">
+                <button
+                  type="button"
+                  [class.selected]="tipoDocumentoRemitente === 'DNI'"
+                  (click)="tipoDocumentoRemitente = 'DNI'; marcarTocado('remitenteDocumento')">
+                  DNI
+                </button>
+
+                <button
+                  type="button"
+                  [class.selected]="tipoDocumentoRemitente === 'RUC'"
+                  (click)="tipoDocumentoRemitente = 'RUC'; marcarTocado('remitenteDocumento')">
+                  RUC
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="documentoRemitente">
+                Número de {{ tipoDocumentoRemitente }}
+              </label>
+
+              <input
+                id="documentoRemitente"
+                name="documentoRemitente"
+                [(ngModel)]="remitente.documento"
+                (input)="onDocumentoRemitenteInput($event)"
+                [attr.maxlength]="tipoDocumentoRemitente === 'DNI' ? 8 : 11"
+                inputmode="numeric"
+                [placeholder]="tipoDocumentoRemitente === 'DNI' ? '8 dígitos' : '11 dígitos'"
+                (blur)="marcarTocado('remitenteDocumento')" />
+
+              <small class="error-message" *ngIf="mostrarError('remitenteDocumento')">
+                Ingresa un {{ tipoDocumentoRemitente }} válido (solo números, {{ tipoDocumentoRemitente === 'DNI' ? '8' : '11' }} dígitos).
+              </small>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="nombreRemitente">
+              {{ tipoDocumentoRemitente === 'DNI' ? 'Nombres y apellidos' : 'Razón social' }}
+            </label>
+
+            <input
+              id="nombreRemitente"
+              name="nombreRemitente"
+              [(ngModel)]="remitente.nombre"
+              (input)="onNombreRemitenteInput($event)"
+              [placeholder]="tipoDocumentoRemitente === 'DNI' ? 'Ej. Juan Pérez' : 'Nombre de la empresa'"
+              (blur)="marcarTocado('remitenteNombre')" />
+
+            <small class="error-message" *ngIf="mostrarError('remitenteNombre')">
+              Este campo es obligatorio (solo letras y espacios).
+            </small>
+          </div>
+
+          <div class="field">
+            <label for="celularRemitente">Celular</label>
+
+            <input
+              id="celularRemitente"
+              name="celularRemitente"
+              [(ngModel)]="remitente.celular"
+              (input)="onCelularRemitenteInput($event)"
+              maxlength="9"
+              inputmode="numeric"
+              placeholder="9XXXXXXXX"
+              (blur)="marcarTocado('remitenteCelular')" />
+
+            <small class="error-message" *ngIf="mostrarError('remitenteCelular')">
+              Celular inválido. Debe tener exactamente 9 dígitos y comenzar con 9.
+            </small>
+          </div>
+
+          <!-- Correo Remitente -->
+          <div class="field">
+            <label for="correoRemitente">Correo electrónico</label>
+
+            <input
+              id="correoRemitente"
+              name="correoRemitente"
+              type="email"
+              [(ngModel)]="remitente.correo"
+              (input)="onCorreoRemitenteInput($event)"
+              placeholder="Ej. remitente@ejemplo.com"
+              (blur)="marcarTocado('remitenteCorreo')" />
+
+            <small class="error-message" *ngIf="mostrarError('remitenteCorreo')">
+              Ingresa un correo electrónico válido.
+            </small>
+          </div>
+        </div>
+
+        <!-- SECCIÓN DESTINATARIO -->
+        <div class="person-section">
+          <h3>DESTINATARIO</h3>
+
+          <div class="field">
+            <label for="nombreDestinatario">Nombres y apellidos</label>
+
+            <input
+              id="nombreDestinatario"
+              name="nombreDestinatario"
+              [(ngModel)]="destinatario.nombre"
+              (input)="onNombreDestinatarioInput($event)"
+              placeholder="Ej. Juan Pérez"
+              (blur)="marcarTocado('destinatarioNombre')" />
+
+            <small class="error-message" *ngIf="mostrarError('destinatarioNombre')">
+              Este campo es obligatorio (solo letras y espacios).
+            </small>
+          </div>
+
+          <div class="field">
+            <label for="dniDestinatario">DNI</label>
+
+            <input
+              id="dniDestinatario"
+              name="dniDestinatario"
+              [(ngModel)]="destinatario.dni"
+              (input)="onDniDestinatarioInput($event)"
+              maxlength="8"
+              inputmode="numeric"
+              placeholder="8 dígitos"
+              (blur)="marcarTocado('destinatarioDni')" />
+
+            <small class="error-message" *ngIf="mostrarError('destinatarioDni')">
+              El DNI debe tener exactamente 8 dígitos numéricos.
+            </small>
+          </div>
+
+          <div class="field">
+            <label for="celularDestinatario">Celular</label>
+
+            <input
+              id="celularDestinatario"
+              name="celularDestinatario"
+              [(ngModel)]="destinatario.celular"
+              (input)="onCelularDestinatarioInput($event)"
+              maxlength="9"
+              inputmode="numeric"
+              placeholder="9XXXXXXXX"
+              (blur)="marcarTocado('destinatarioCelular')" />
+
+            <small class="error-message" *ngIf="mostrarError('destinatarioCelular')">
+              Celular inválido. Debe tener exactamente 9 dígitos y comenzar con 9.
+            </small>
+          </div>
+
+          <!-- Correo Destinatario -->
+          <div class="field">
+            <label for="correoDestinatario">Correo electrónico</label>
+
+            <input
+              id="correoDestinatario"
+              name="correoDestinatario"
+              type="email"
+              [(ngModel)]="destinatario.correo"
+              (input)="onCorreoDestinatarioInput($event)"
+              placeholder="Ej. destinatario@ejemplo.com"
+              (blur)="marcarTocado('destinatarioCorreo')" />
+
+            <small class="error-message" *ngIf="mostrarError('destinatarioCorreo')">
+              Ingresa un correo electrónico válido.
+            </small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Dirección de entrega -->
+    <section class="form-card">
+      <div class="card-title">
+        <h2>2. Dirección de entrega</h2>
+      </div>
+
+
+
+      <div class="address-grid">
+        <div class="field">
+          <label for="distrito">Distrito</label>
+
+          <select
+            id="distrito"
+            name="distrito"
+            [(ngModel)]="direccion.distrito"
+            (ngModelChange)="onDistritoChange()"
+            (change)="onDistritoChange(); marcarTocado('distrito')"
+            (blur)="marcarTocado('distrito')">
+            <option value="">Seleccionar distrito</option>
+
+            <optgroup [label]="'Distritos de cobertura (' + (currentUser()?.sede?.nombre || 'Sede Norte') + ')'">
+              <option
+                *ngFor="let distrito of distritosDeMiSede"
+                [value]="distrito.ubigeo">
+                {{ distrito.nombre_mostrado }}
+              </option>
+            </optgroup>
+
+            <optgroup label="Otras zonas">
+              <option
+                *ngFor="let distrito of otrosDistritos"
+                [value]="distrito.ubigeo">
+                {{ distrito.nombre_mostrado }}
+              </option>
+            </optgroup>
+          </select>
+
+          <small class="error-message" *ngIf="mostrarError('distrito')">
+            Este campo es obligatorio.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="tipoVia">Tipo de vía</label>
+
+          <select
+            id="tipoVia"
+            name="tipoVia"
+            [(ngModel)]="direccion.tipoVia"
+            (blur)="marcarTocado('tipoVia')">
+            <option value="">Seleccionar</option>
+            <option value="Av.">Av.</option>
+            <option value="Calle">Calle</option>
+            <option value="Jr.">Jr.</option>
+            <option value="Psje.">Psje.</option>
+            <option value="Carretera">Carretera</option>
+            <option value="Otro">Otro</option>
+          </select>
+
+          <small class="error-message" *ngIf="mostrarError('tipoVia')">
+            Este campo es obligatorio.
+          </small>
+        </div>
+
+        <div class="field" style="position: relative;">
+          <label for="nombreVia" style="display: flex; align-items: center; justify-content: space-between;">
+            <span>Nombre de la vía / Dirección</span>
+            <small *ngIf="buscandoDirecciones" style="color: #0284c7; font-weight: normal;">Buscando...</small>
+          </label>
+
+          <input
+            id="nombreVia"
+            name="nombreVia"
+            [(ngModel)]="direccion.nombreVia"
+            (input)="onNombreViaInput($event)"
+            placeholder="Ej. Habich 123 o Av. Carlos Izaguirre"
+            autocomplete="off"
+            (blur)="marcarTocado('nombreVia')" />
+
+          <!-- Sugerencias desplegables estilo inDrive / Google Maps -->
+          <ul *ngIf="sugerenciasDireccion.length > 0" class="address-suggestions-dropdown">
+            <li *ngFor="let sug of sugerenciasDireccion" (mousedown)="seleccionarSugerencia(sug)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0284c7" stroke-width="2" style="flex-shrink: 0;">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"></path>
+                <circle cx="12" cy="9" r="2.5"></circle>
+              </svg>
+              <div>
+                <strong>{{ sug.etiqueta }}</strong>
+                <small *ngIf="sug.distrito">{{ sug.distrito }}</small>
+              </div>
+            </li>
+          </ul>
+
+          <small class="error-message" *ngIf="mostrarError('nombreVia')">
+            {{ obtenerMensajeError('nombreVia', 'Ingresa un nombre de vía o dirección válido (mínimo 3 caracteres).') }}
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="numero">Número</label>
+
+          <input
+            id="numero"
+            name="numero"
+            [(ngModel)]="direccion.numero"
+            (input)="onNumeroInput($event)"
+            placeholder="Ej. 123"
+            (blur)="marcarTocado('numero')" />
+
+          <small class="error-message" *ngIf="mostrarError('numero') && !direccion.numero.trim() && !direccion.manzana.trim()">
+            Ingrese número o manzana.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="manzana">Manzana</label>
+
+          <input
+            id="manzana"
+            name="manzana"
+            [(ngModel)]="direccion.manzana"
+            placeholder="Ej. B"
+            (blur)="marcarTocado('manzana')" />
+
+          <small class="error-message" *ngIf="mostrarError('manzana') && !direccion.numero.trim() && !direccion.manzana.trim()">
+            Ingrese número o manzana.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="lote">Lote</label>
+
+          <input
+            id="lote"
+            name="lote"
+            [(ngModel)]="direccion.lote"
+            placeholder="Ej. 12"
+            (blur)="marcarTocado('lote')" />
+
+          <small class="error-message" *ngIf="mostrarError('lote') && !direccion.numero.trim() && !direccion.lote.trim()">
+            Ingrese lote si indicó manzana.
+          </small>
+        </div>
+
+        <div class="field reference-field">
+          <label for="referencia">
+            Referencia <span class="optional-label">Opcional</span>
+          </label>
+
+          <input
+            id="referencia"
+            name="referencia"
+            [(ngModel)]="direccion.referencia"
+            placeholder="Ej. Frente al parque Kennedy" />
+        </div>
+
+        <!-- Punto en el mapa (Leaflet + OpenStreetMap) -->
+        <div class="field" style="grid-column: 1 / -1; margin-top: 14px;">
+          <label style="font-weight: 600;">
+            Punto exacto de entrega en el mapa <span style="color: #dc2626;">*</span>
+          </label>
+          <p style="font-size: 11px; color: #64748b; margin: 2px 0 8px;">Haz clic en el mapa para marcar el punto exacto de entrega (puedes arrastrar el marcador).</p>
+          <div id="mapa-entrega"
+               [style.border-color]="mostrarError('puntoMapa') ? '#dc2626' : '#cbd5e1'"
+               [style.box-shadow]="mostrarError('puntoMapa') ? '0 0 0 1px #dc2626' : 'none'"
+               style="height: 300px; width: 100%; border-radius: 8px; border: 1px solid #cbd5e1; z-index: 1; transition: border-color 0.2s, box-shadow 0.2s;"></div>
+          <small *ngIf="geocodificandoPunto" style="display: block; margin-top: 6px; color: #0284c7; font-weight: 500;">
+            Obteniendo dirección del punto seleccionado...
+          </small>
+          <small *ngIf="punto" style="display: block; margin-top: 6px; color: #0284c7; font-weight: 600;">
+            Punto: {{ punto.lat | number:'1.6-6' }}, {{ punto.lng | number:'1.6-6' }}
+          </small>
+          <small class="error-message" *ngIf="mostrarError('puntoMapa')" style="display: block; margin-top: 6px;">
+            {{ obtenerMensajeError('puntoMapa', 'Debes seleccionar el punto exacto de entrega en el mapa (latitud y longitud obligatorias).') }}
+          </small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Paquete -->
+    <section class="form-card">
+      <div class="card-title">
+        <h2>3. Paquete</h2>
+      </div>
+
+      <div class="package-fields">
+        <div class="field">
+          <label for="pesoReal">Peso real (kg)</label>
+
+          <input
+            id="pesoReal"
+            name="pesoReal"
+            type="number"
+            min="0.1"
+            max="50"
+            step="0.1"
+            [(ngModel)]="paquete.pesoReal"
+            (input)="actualizarCotizacion()"
+            placeholder="Ej. 3.0"
+            (blur)="marcarTocado('pesoReal')" />
+
+          <small class="field-hint">Mín. 0.1 kg · Máx. 50 kg</small>
+
+          <small class="error-message" *ngIf="mostrarError('pesoReal')">
+            Ingresa un peso entre 0.1 y 50 kg.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="largo">Largo (cm)</label>
+
+          <input
+            id="largo"
+            name="largo"
+            type="number"
+            min="10"
+            max="150"
+            step="0.1"
+            [(ngModel)]="paquete.largo"
+            (input)="actualizarCotizacion()"
+            placeholder="30"
+            (blur)="marcarTocado('largo')" />
+
+          <small class="error-message" *ngIf="mostrarError('largo')">
+            Debe estar entre 10 y 150 cm.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="ancho">Ancho (cm)</label>
+
+          <input
+            id="ancho"
+            name="ancho"
+            type="number"
+            min="10"
+            max="150"
+            step="0.1"
+            [(ngModel)]="paquete.ancho"
+            (input)="actualizarCotizacion()"
+            placeholder="22"
+            (blur)="marcarTocado('ancho')" />
+
+          <small class="error-message" *ngIf="mostrarError('ancho')">
+            Debe estar entre 10 y 150 cm.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="alto">Alto (cm)</label>
+
+          <input
+            id="alto"
+            name="alto"
+            type="number"
+            min="10"
+            max="150"
+            step="0.1"
+            [(ngModel)]="paquete.alto"
+            (input)="actualizarCotizacion()"
+            placeholder="10"
+            (blur)="marcarTocado('alto')" />
+
+          <small class="error-message" *ngIf="mostrarError('alto')">
+            Debe estar entre 10 y 150 cm.
+          </small>
+        </div>
+      </div>
+
+
+    </section>
   </div>
 
+  <!-- Panel lateral de cotización (Visily Página 1) -->
+  <aside class="quote-column">
+    <section class="quote-card">
+      <div class="quote-header">
+        <svg class="quote-symbol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right: 6px;">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+          <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+          <path d="M9 12h6"></path>
+          <path d="M9 16h6"></path>
+        </svg>
+        <h2>Cotización</h2>
+      </div>
+
+      <div class="quote-content">
+        <div class="quote-route-row">
+          <span>Origen</span>
+          <strong>{{ currentUser()?.sede?.nombre || 'Sede Sur' }}</strong>
+        </div>
+
+        <div class="quote-route-row">
+          <span>Destino</span>
+          <strong>{{ nombreDistritoSeleccionado || 'Selecciona un distrito' }}</strong>
+        </div>
+
+        <div class="quote-divider"></div>
+
+        <div class="quote-metric">
+          <span>Peso real</span>
+          <strong class="quote-number">{{ (paquete.pesoReal ?? 0) | number:'1.2-2' }} kg</strong>
+        </div>
+
+        <div class="quote-metric">
+          <span>Peso volumétrico</span>
+          <strong class="quote-number">{{ pesoVolumetrico | number:'1.2-2' }} kg</strong>
+        </div>
+
+        <div class="quote-metric">
+          <span>Peso facturable</span>
+          <strong class="quote-number">{{ pesoFacturable | number:'1.2-2' }} kg</strong>
+        </div>
+
+        <div class="quote-divider"></div>
+
+        <div class="quote-metric">
+          <span>Tarifa por kg</span>
+          <strong class="quote-number">S/ {{ tarifaBasePorKg | number:'1.2-2' }}</strong>
+        </div>
+
+        <div class="quote-metric">
+          <span>Factor de zona</span>
+          <strong class="quote-number">{{ factorZona | number:'1.1-1' }}</strong>
+        </div>
+
+        <div class="quote-total">
+          <div>
+            <span>TOTAL ESTIMADO</span>
+            <strong>S/ {{ totalEstimado | number:'1.2-2' }}</strong>
+          </div>
+          <svg class="truck-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#3996e8" stroke-width="2" aria-hidden="true">
+            <rect x="1" y="3" width="15" height="13"></rect>
+            <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
+            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <button type="submit" class="btn-primary" [disabled]="guardando">
+      {{ guardando ? 'REGISTRANDO...' : 'REGISTRAR PAQUETE' }}
+    </button>
+
+    <button type="button" class="btn-secondary" (click)="limpiarFormulario()">
+      LIMPIAR FORMULARIO
+    </button>
+
+    <p class="form-feedback error-feedback" *ngIf="enviado && !formularioValido">
+      Revisa los campos marcados antes de continuar.
+    </p>
+
+    <p class="form-feedback error-feedback" *ngIf="mensajeError">
+      {{ mensajeError }}
+    </p>
+  </aside>
+</form>
+
+<!-- Modal de confirmación de registro (Visily Página 2) -->
+<div
+  class="registration-modal-overlay"
+  *ngIf="modalRegistroAbierto">
+
+  <section
+    class="registration-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="registration-modal-title"
+    (click)="$event.stopPropagation()">
+
+    <div class="registration-modal-heading">
+      <div class="registration-success-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="5 12 10 17 20 7"></polyline>
+        </svg>
+      </div>
+
+      <div>
+        <h2 id="registration-modal-title">Paquete registrado</h2>
+        <p>Tu paquete está en preparación para despacho</p>
+      </div>
+    </div>
+
+    <div class="registration-email-notice" *ngIf="correoInfo" style="margin: 0 0 16px; padding: 10px 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #166534;">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;">
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+        <polyline points="22,6 12,13 2,6"></polyline>
+      </svg>
+      <span>{{ correoInfo }}</span>
+    </div>
+
+    <div class="tracking-code-panel">
+      <div class="tracking-code-information">
+        <span class="tracking-code-label">CÓDIGO DE SEGUIMIENTO</span>
+        <strong>{{ codigoSeguimiento }}</strong>
+      </div>
+
+      <button
+        type="button"
+        class="tracking-copy-button"
+        (click)="copiarCodigoSeguimiento()">
+        {{ codigoCopiado ? 'Copiado' : 'Copiar' }}
+      </button>
+    </div>
+
+    <div class="registration-summary">
+      <div class="registration-summary-row">
+        <span>Destinatario</span>
+        <strong>{{ destinatario.nombre }}</strong>
+      </div>
+
+      <div class="registration-summary-row">
+        <span>Dirección</span>
+        <strong>{{ direccionCompleta }}</strong>
+      </div>
+
+      <div class="registration-summary-row">
+        <span>Costo</span>
+        <strong>S/ {{ totalEstimado | number:'1.2-2' }}</strong>
+      </div>
+
+      <div class="registration-summary-row">
+        <span>Vehículo</span>
+        <strong>{{ vehiculoAsignado }}</strong>
+      </div>
+
+      <div class="registration-summary-row">
+        <span>Lote</span>
+        <strong>
+          {{ loteAsignado }}
+          <span class="registration-zone">{{ zonaLote }}</span>
+        </strong>
+      </div>
+
+      <div class="registration-summary-row">
+        <span>Fecha de ingreso</span>
+        <strong>{{ fechaIngreso }}</strong>
+      </div>
+
+      <div class="registration-summary-row">
+        <span>Entrega estimada</span>
+        <strong>{{ fechaEstimadaEntrega }}</strong>
+      </div>
+    </div>
+
+    <div class="registration-modal-actions">
+      <button
+        type="button"
+        class="modal-action-button modal-action-primary"
+        (click)="verPaquete()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right: 6px;">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>Ver paquete
+      </button>
+
+      <button
+        type="button"
+        class="modal-action-button modal-action-outline"
+        (click)="registrarOtro()">
+        Registrar otro
+      </button>
+
+      <button
+        type="button"
+        class="modal-action-button modal-action-outline"
+        (click)="imprimirRegistro()">
+        Imprimir
+      </button>
+    </div>
+
+    <p class="registration-modal-disclaimer">
+      Paquete registrado y asignado automáticamente a su lote.
+    </p>
+  </section>
 </div>

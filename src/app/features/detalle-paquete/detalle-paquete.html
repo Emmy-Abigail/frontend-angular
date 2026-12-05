@@ -1,0 +1,699 @@
+
+<div class="detail-page">
+
+  <!-- Estado de carga -->
+  <section *ngIf="cargando" class="detail-loading" role="status">
+    <span class="loading-spinner"></span>
+    <h2>Consultando paquete...</h2>
+    <p>Estamos obteniendo la información del envío.</p>
+  </section>
+
+  <!-- Contenido cuando termina la consulta -->
+  <ng-container *ngIf="!cargando">
+    <ng-container *ngIf="paquete as p; else paqueteNoEncontrado">
+
+      <nav class="breadcrumb-nav" aria-label="Ruta de navegación">
+        <span class="crumb-link" (click)="volverAConsulta()">Inicio</span> &gt;
+        <span class="crumb-link" (click)="volverAConsulta()">Consulta de Paquetes</span> &gt;
+        <span class="crumb-current">{{ p.tracking }}</span>
+      </nav>
+
+      <header class="detail-heading">
+        <h1>{{ p.tracking }}</h1>
+
+        <span
+          class="status-badge"
+          [ngClass]="{
+            'status-route': p.estado === 'EN RUTA',
+            'status-warehouse': p.estado === 'EN ALMACEN',
+            'status-assigned': p.estado === 'ASIGNADO',
+            'status-delivered': p.estado === 'ENTREGADO',
+            'status-failed': p.estado === 'FALLIDO'
+          }"
+        >
+          {{ p.estado }}
+        </span>
+      </header>
+
+      <p class="reassign-success" role="status" *ngIf="mensajeReasignacion">
+        {{ mensajeReasignacion }}
+      </p>
+
+      <div
+        class="detail-grid"
+        [ngClass]="{
+          'delivered-layout': p.estado === 'ENTREGADO',
+          'failed-layout': p.estado === 'FALLIDO'
+        }"
+      >
+
+        <!-- Entrega registrada -->
+        <article
+          class="information-card delivery-card"
+          *ngIf="p.estado === 'ENTREGADO'"
+        >
+          <h2>Entrega Registrada</h2>
+
+          <div class="delivery-content">
+            <div
+              class="evidence-preview"
+              role="button"
+              tabindex="0"
+              (click)="verEvidencia()"
+              aria-label="Ver evidencia de entrega"
+            >
+              <img
+                *ngIf="urlEvidenciaPreview"
+                [src]="urlEvidenciaPreview"
+                alt="Evidencia de entrega"
+                class="evidence-thumbnail"
+              />
+              <svg *ngIf="!urlEvidenciaPreview" viewBox="0 0 100 70" aria-hidden="true" focusable="false">
+                <circle cx="65" cy="21" r="8" fill="#cbd5e1" />
+                <path d="M12 57 L35 29 L49 44 L61 32 L88 57 Z" fill="#94a3b8" />
+              </svg>
+            </div>
+
+            <div class="delivery-comment">
+              <span>Comentario</span>
+              <p>{{ p.comentarioEntrega || '<< Sin comentarios >>' }}</p>
+            </div>
+
+            <button type="button" class="evidence-button" (click)="verEvidencia()">
+              Ver evidencia
+            </button>
+          </div>
+        </article>
+
+        <!-- Entrega fallida -->
+        <article
+          class="information-card delivery-card failed-card"
+          *ngIf="p.estado === 'FALLIDO'"
+        >
+          <h2>Entrega Fallida</h2>
+
+          <div class="failed-content">
+            <div class="information-row">
+              <span>Motivo</span>
+              <strong>{{ p.motivoFallo || 'Cliente ausente' }}</strong>
+            </div>
+
+            <div class="failed-observation">
+              <span>Observación del conductor</span>
+              <p>
+                {{ p.observacionConductor || '<< Se tocó el timbre 3 veces y se llamó al celular sin respuesta. >>' }}
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Remitente -->
+        <article class="information-card sender-card">
+          <h2>Remitente</h2>
+          <div class="information-row">
+            <span>Nombre</span>
+            <strong>{{ p.remitente }}</strong>
+          </div>
+          <div class="information-row">
+            <span>Documento</span>
+            <strong>{{ p.documentoRemitente || 'No registrado' }}</strong>
+          </div>
+          <div class="information-row">
+            <span>Celular</span>
+            <strong>{{ p.celularRemitente || 'No registrado' }}</strong>
+          </div>
+          <div class="information-row">
+            <span>Correo</span>
+            <strong>{{ p.correoRemitente || 'No registrado' }}</strong>
+          </div>
+        </article>
+
+        <!-- Destinatario -->
+        <article class="information-card recipient-card">
+          <h2>Destinatario</h2>
+          <div class="information-row">
+            <span>Nombre</span>
+            <strong>{{ p.destinatario }}</strong>
+          </div>
+          <div class="information-row">
+            <span>DNI</span>
+            <strong>{{ p.documentoDestinatario || 'No registrado' }}</strong>
+          </div>
+          <div class="information-row">
+            <span>Celular</span>
+            <strong>{{ p.celularDestinatario || 'No registrado' }}</strong>
+          </div>
+          <div class="information-row">
+            <span>Correo</span>
+            <strong>{{ p.correoDestinatario || 'No registrado' }}</strong>
+          </div>
+        </article>
+
+        <!-- Lote y conductor -->
+        <article class="information-card logistics-card">
+          <h2>Lote y conductor</h2>
+          <div class="information-row">
+            <span>Lote</span>
+            <strong>
+              {{ p.lote || 'No asignado' }}
+              <small *ngIf="p.zonaLote">{{ p.zonaLote }}</small>
+            </strong>
+          </div>
+          <div class="information-row">
+            <span>Vehículo</span>
+            <strong>{{ p.vehiculo || 'No registrado' }}</strong>
+          </div>
+          <div class="information-row">
+            <span>Conductor</span>
+            <strong>{{ (p.estado === 'EN ALMACEN' || !p.conductor || p.conductor === 'No asignado') ? 'Por asignar' : p.conductor }}</strong>
+          </div>
+          <div class="information-row">
+            <span>Placa</span>
+            <strong>{{ (p.estado === 'EN ALMACEN' || !p.placa || p.placa === 'No registrada' || p.placa === '-') ? '-' : p.placa }}</strong>
+          </div>
+        </article>
+
+        <!-- Dirección -->
+        <article class="information-card address-card">
+          <h2>Dirección de entrega</h2>
+          <div class="information-row">
+            <span>Dirección</span>
+            <strong>{{ p.direccionEntrega || 'No registrada' }}</strong>
+          </div>
+          <div class="information-row">
+            <span>Referencia</span>
+            <strong>{{ p.referenciaEntrega || 'No registrada' }}</strong>
+          </div>
+        </article>
+
+        <!-- Paquete y costo -->
+        <article class="information-card package-card">
+          <h2>Paquete y costo</h2>
+          <div class="package-fields">
+            <div class="information-row">
+              <span>Peso real</span>
+              <strong>{{ p.pesoReal || 'No registrado' }}</strong>
+            </div>
+            <div class="information-row">
+              <span>Peso facturable</span>
+              <strong>{{ p.pesoFacturable || 'No registrado' }}</strong>
+            </div>
+            <div class="information-row">
+              <span>Medidas</span>
+              <strong>{{ p.medidas || 'No registradas' }}</strong>
+            </div>
+            <div class="information-row">
+              <span>Factor zona</span>
+              <strong>{{ p.factorZona || '1.0' }}</strong>
+            </div>
+            <div class="information-row">
+              <span>Peso volumétrico</span>
+              <strong>{{ p.pesoVolumetrico || 'No registrado' }}</strong>
+            </div>
+            <div class="information-row">
+              <span>Costo</span>
+              <strong>{{ p.costo || 'S/ 0.00' }}</strong>
+            </div>
+            <div class="information-row">
+              <span>Entrega estimada</span>
+              <strong>{{ p.fechaEstimadaEntrega || 'No disponible' }}</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- Historial -->
+        <article class="information-card history-card">
+          <h2>Historial</h2>
+
+          <div class="timeline">
+
+            <!-- ENTREGADO / FALLIDO -->
+            <div
+              class="timeline-item"
+              [ngClass]="{
+                'timeline-current': p.estado === 'ENTREGADO' || p.estado === 'FALLIDO'
+              }"
+            >
+              <span class="timeline-marker"><span></span></span>
+              <div class="timeline-content">
+                <h3>{{ p.estado === 'FALLIDO' ? 'FALLIDO' : 'ENTREGADO' }}</h3>
+
+                <p *ngIf="p.estado === 'ENTREGADO'">
+                  {{ p.fechaEntrega || p.fechaIngreso }}
+                  con evidencia
+                </p>
+
+                <p *ngIf="p.estado === 'FALLIDO'">
+                  {{ p.fechaRuta || p.fechaIngreso }}
+                  &nbsp; Motivo: {{ p.motivoFallo || 'Cliente ausente' }}
+                </p>
+              </div>
+            </div>
+
+            <!-- EN RUTA -->
+            <div
+              class="timeline-item"
+              [ngClass]="{
+                'timeline-current': p.estado === 'EN RUTA',
+                'timeline-complete':
+                  p.estado === 'ENTREGADO' || p.estado === 'FALLIDO'
+              }"
+            >
+              <span class="timeline-marker"><span></span></span>
+              <div class="timeline-content">
+                <h3>EN RUTA</h3>
+                <p
+                  *ngIf="
+                    p.estado === 'EN RUTA' ||
+                    p.estado === 'ENTREGADO' ||
+                    p.estado === 'FALLIDO'
+                  "
+                >
+                  {{ p.fechaRuta || p.fechaIngreso }}
+                  &nbsp; {{ p.horaRuta || p.horaIngreso }}
+                  &nbsp;°&nbsp; {{ p.conductor || 'Por asignar' }}
+                  <span>(conductor)</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- ASIGNADO -->
+            <div
+              class="timeline-item"
+              [ngClass]="{
+                'timeline-current': p.estado === 'ASIGNADO',
+                'timeline-complete':
+                  p.estado === 'EN RUTA' ||
+                  p.estado === 'ENTREGADO' ||
+                  p.estado === 'FALLIDO'
+              }"
+            >
+              <span class="timeline-marker"><span></span></span>
+              <div class="timeline-content">
+                <h3>ASIGNADO</h3>
+                <p
+                  *ngIf="
+                    p.estado === 'ASIGNADO' ||
+                    p.estado === 'EN RUTA' ||
+                    p.estado === 'ENTREGADO' ||
+                    p.estado === 'FALLIDO'
+                  "
+                >
+                  {{ p.fechaAsignacion || p.fechaIngreso }}
+                  &nbsp; {{ p.horaAsignacion || p.horaIngreso }}
+                  &nbsp;°&nbsp; {{ p.operador || 'Operador' }}
+                  <span>(operador)</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- EN ALMACÉN -->
+            <div
+              class="timeline-item"
+              [ngClass]="{
+                'timeline-current': p.estado === 'EN ALMACEN',
+                'timeline-complete':
+                  p.estado === 'ASIGNADO' ||
+                  p.estado === 'EN RUTA' ||
+                  p.estado === 'ENTREGADO' ||
+                  p.estado === 'FALLIDO'
+              }"
+            >
+              <span class="timeline-marker"><span></span></span>
+              <div class="timeline-content">
+                <h3>EN ALMACÉN</h3>
+                <p>Paquete recibido en agencia principal</p>
+              </div>
+            </div>
+
+          </div>
+        </article>
+      </div>
+
+      <!-- Formulario para corregir dirección -->
+      <section
+        class="card-corregir-direccion"
+        *ngIf="p.estado === 'FALLIDO' && requiereCorregirDireccion && !esRechazadoPorDestinatario && !yaReasignado"
+      >
+        <div class="alerta-direccion-requerida">
+          <svg viewBox="0 0 24 24" class="icono-alerta-dir" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" />
+            <line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="12" cy="16" r="1" fill="currentColor" />
+          </svg>
+          <div>
+            <h4>Corrección de dirección requerida</h4>
+            <p>
+              Este paquete falló por dirección errónea. Edita la dirección,
+              confirma su ubicación en el mapa y guarda los cambios antes de reasignarlo.
+            </p>
+          </div>
+        </div>
+
+        <div class="address-form-grid">
+          <label class="district-field" for="distrito_corr">
+            Distrito
+            <select
+              id="distrito_corr"
+              [(ngModel)]="formDireccion.ubigeo_distrito"
+              (focus)="cargarDistritos()"
+              (change)="onDistritoChange()"
+            >
+              <option value="">Seleccionar distrito...</option>
+              <option *ngFor="let d of distritos" [value]="d.ubigeo">
+                {{ d.nombre_mostrado }}
+              </option>
+            </select>
+          </label>
+
+          <label class="type-field" for="tipo_via_corr">
+            Tipo de vía
+            <select
+              id="tipo_via_corr"
+              [(ngModel)]="formDireccion.tipo_via"
+              (change)="onCampoDireccionChange()"
+            >
+              <option value="Av.">Avenida (Av.)</option>
+              <option value="Jr.">Jirón (Jr.)</option>
+              <option value="Calle">Calle</option>
+              <option value="Pje.">Pasaje (Pje.)</option>
+              <option value="Prol.">Prolongación (Prol.)</option>
+              <option value="Carretera">Carretera</option>
+            </select>
+          </label>
+
+          <label class="address-street-field" for="nombre_via_corr">
+            Nombre de la vía *
+            <input
+              id="nombre_via_corr"
+              type="text"
+              [(ngModel)]="formDireccion.nombre_via"
+              placeholder="Ej. Carlos Bacaflor"
+              (input)="onNombreViaDireccionInput($event)"
+              (blur)="onNombreViaDireccionBlur()"
+              autocomplete="off"
+            />
+            <div
+              class="address-suggestions"
+              *ngIf="buscandoDirecciones || sugerenciasDireccion.length > 0"
+            >
+              <div class="map-loading" *ngIf="buscandoDirecciones">
+                Buscando direcciones…
+              </div>
+              <button
+                type="button"
+                class="address-suggestion"
+                *ngFor="let sugerencia of sugerenciasDireccion"
+                (click)="seleccionarSugerenciaDireccion(sugerencia)"
+              >
+                <span class="address-suggestion-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+                    <circle cx="12" cy="10" r="2.5"></circle>
+                  </svg>
+                </span>
+                <span class="address-suggestion-content">
+                  <strong>{{ sugerencia.etiqueta || (sugerencia.tipo_via + ' ' + sugerencia.nombre_via + (sugerencia.numero ? ' ' + sugerencia.numero : '')) }}</strong>
+                  <small>{{ sugerencia.distrito || 'Distrito seleccionado' }}</small>
+                </span>
+              </button>
+              <div
+                class="map-loading"
+                *ngIf="!buscandoDirecciones && sugerenciasDireccion.length === 0"
+              >
+                Sin sugerencias disponibles
+              </div>
+            </div>
+          </label>
+
+          <label class="number-field" for="numero_corr">
+            Número
+            <input
+              id="numero_corr"
+              type="text"
+              [(ngModel)]="formDireccion.numero"
+              placeholder="Ej. 551"
+              (input)="onNumeroDireccionInput()"
+            />
+          </label>
+
+          <label class="block-field" for="manzana_corr">
+            Manzana
+            <input
+              id="manzana_corr"
+              type="text"
+              [(ngModel)]="formDireccion.manzana"
+              placeholder="Ej. B"
+              (input)="onCampoDireccionChange()"
+            />
+          </label>
+
+          <label class="lot-field" for="lote_corr">
+            Lote
+            <input
+              id="lote_corr"
+              type="text"
+              [(ngModel)]="formDireccion.lote"
+              placeholder="Ej. 12"
+              (input)="onCampoDireccionChange()"
+            />
+          </label>
+
+          <label class="address-reference-field" for="referencia_corr">
+            Referencia (opcional)
+            <input
+              id="referencia_corr"
+              type="text"
+              [(ngModel)]="formDireccion.referencia"
+              placeholder="Ej. Frente al parque, casa blanca de rejas negras"
+              (input)="onCampoDireccionChange()"
+            />
+          </label>
+        </div>
+
+        <section class="map-section">
+          <div class="map-section-heading">
+            <div>
+              <h3>Ubicación exacta *</h3>
+              <p>
+                Selecciona una sugerencia y luego ajusta el marcador arrastrándolo,
+                o haz clic directamente en el mapa.
+              </p>
+            </div>
+            <span class="map-loading" *ngIf="geocodificandoPunto">
+              Identificando dirección de la ubicación…
+            </span>
+          </div>
+          <div id="mapa-correccion-direccion" class="address-map"></div>
+          <p class="coordinates-info" *ngIf="coordenadasDireccion">
+            Punto: {{ coordenadasDireccion.lat | number:'1.6-6' }},
+            {{ coordenadasDireccion.lng | number:'1.6-6' }}
+          </p>
+          <p class="coordinates-empty" *ngIf="!coordenadasDireccion">
+            Selecciona una dirección para mostrar su ubicación en el mapa.
+          </p>
+        </section>
+
+        <div class="mensaje-error-dir" *ngIf="errorDireccion">
+          {{ errorDireccion }}
+        </div>
+
+        <div class="mensaje-exito-dir" *ngIf="direccionGuardada">
+          {{ mensajeDireccionGuardada }}
+        </div>
+
+        <div class="acciones-corregir">
+          <button
+            type="button"
+            class="btn-guardar-direccion"
+            (click)="guardarCorreccionDireccion()"
+            [disabled]="reasignando"
+          >
+            {{ direccionGuardada ? 'Dirección guardada' : 'Guardar dirección' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- Reasignar -->
+      <div class="reassign-container" *ngIf="p.estado === 'FALLIDO' && !esRechazadoPorDestinatario">
+        <p class="reassign-error" role="alert" *ngIf="errorReasignacion">
+          {{ errorReasignacion }}
+        </p>
+
+        <div *ngIf="yaReasignado" class="reassign-already-notice">
+          Este paquete ya fue reasignado<span *ngIf="reintentoTrackingId"> como <a [routerLink]="['/operador/consulta-paquetes', reintentoTrackingId]">{{ reintentoTrackingId }}</a></span>.
+        </div>
+
+        <p
+          class="reassign-max-reached"
+          role="alert"
+          *ngIf="!yaReasignado && reintentosRestantes !== null && reintentosRestantes <= 0"
+          style="color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 12px;"
+        >
+          Este envío ya alcanzó el máximo de 3 reintentos.
+        </p>
+
+        <button
+          type="button"
+          class="btn-reassign"
+          (click)="solicitarReasignacion()"
+          [disabled]="cargando || reasignando || !p.id || paqueteReintentadoId === p.id || yaReasignado || (requiereCorregirDireccion && !direccionGuardada) || (reintentosRestantes !== null && reintentosRestantes <= 0)"
+          [attr.aria-busy]="reasignando"
+        >
+          {{ reasignando ? 'Reasignando…' : 'Reasignar' }}
+        </button>
+      </div>
+
+      <!-- Aviso cuando fue rechazado por destinatario -->
+      <div
+        class="reassign-rejected-notice"
+        *ngIf="p.estado === 'FALLIDO' && esRechazadoPorDestinatario"
+        style="margin: 20px 0; padding: 16px 20px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; color: #991b1b; display: flex; align-items: center; gap: 12px; font-size: 14px;"
+      >
+        <svg viewBox="0 0 24 24" class="icono-alerta-rechazado" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="15" y1="9" x2="9" y2="15"/>
+          <line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+        <span>Este paquete fue marcado como <strong>Rechazado por destinatario</strong>. De acuerdo a las políticas de despacho, este motivo no admite reasignación.</span>
+      </div>
+
+      <!-- Modal de confirmación de reasignación -->
+      <div
+        class="reassign-modal-overlay"
+        *ngIf="mostrarModalConfirmacionReasignar"
+        (click)="cerrarModalReasignar()"
+      >
+        <section
+          class="reassign-modal-card"
+          (click)="$event.stopPropagation()"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-reasignar-titulo"
+          aria-describedby="modal-reasignar-descripcion"
+        >
+          <header class="reassign-modal-header">
+            <div class="reassign-modal-heading">
+              <span class="reassign-modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                  <path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.2V21" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+                  <path d="m9 5 8 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </span>
+              <div>
+                <span class="reassign-modal-eyebrow">Gestión de despacho</span>
+                <h3 id="modal-reasignar-titulo">Confirmar reasignación</h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="reassign-modal-close"
+              (click)="cerrarModalReasignar()"
+              aria-label="Cerrar ventana"
+              [disabled]="reasignando"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+          </header>
+
+          <div class="reassign-modal-body">
+            <p class="reassign-modal-question" id="modal-reasignar-descripcion">
+              ¿Confirmas que deseas reasignar este paquete?
+            </p>
+
+            <div class="reassign-package-reference">
+              <span class="reassign-package-label">Código de seguimiento</span>
+              <strong>{{ p.tracking }}</strong>
+            </div>
+
+            <div
+              *ngIf="requiereCorregirDireccion && direccionGuardada"
+              class="modal-subtexto-dir"
+            >
+              <div class="modal-address-heading">
+                <span class="modal-address-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                </span>
+                <strong>Dirección corregida</strong>
+              </div>
+              <p class="modal-address-text">{{ p.direccionEntrega }}</p>
+              <div *ngIf="nuevoCostoEstimado !== null" class="modal-estimated-cost">
+                <span>Nuevo costo estimado</span>
+                <strong>S/ {{ nuevoCostoEstimado | number:'1.2-2' }}</strong>
+              </div>
+            </div>
+
+            <div class="reassign-modal-notice">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5M12 7.5h.01" />
+              </svg>
+              <p>
+                El paquete será derivado a un lote disponible con espacio para su vehículo.
+                Si no hay cupo, se creará un nuevo lote en almacén.
+              </p>
+            </div>
+          </div>
+
+          <footer class="reassign-modal-footer">
+            <button
+              type="button"
+              class="btn-cancelar-modal"
+              (click)="cerrarModalReasignar()"
+              [disabled]="reasignando"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn-confirmar-modal"
+              (click)="confirmarReasignacionDefinitiva()"
+              [disabled]="reasignando"
+            >
+              <svg *ngIf="!reasignando" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+              <span>{{ reasignando ? 'Reasignando...' : 'Confirmar reasignación' }}</span>
+            </button>
+          </footer>
+        </section>
+      </div>
+
+      <!-- Modal de evidencia fotográfica -->
+      <div class="evidence-modal-overlay" *ngIf="mostrarModalEvidencia" (click)="cerrarEvidencia()">
+        <div class="evidence-modal-card" (click)="$event.stopPropagation()">
+          <header class="evidence-modal-header">
+            <h3>Evidencia de Entrega — {{ p.tracking }}</h3>
+            <button type="button" class="close-btn" (click)="cerrarEvidencia()">&times;</button>
+          </header>
+          <div class="evidence-modal-body">
+            <div *ngIf="cargandoEvidencia" class="evidence-status-msg">Cargando imagen de evidencia...</div>
+            <img *ngIf="urlEvidencia" [src]="urlEvidencia" alt="Foto de evidencia de entrega" class="evidence-img" />
+            <div *ngIf="!cargandoEvidencia && !urlEvidencia" class="evidence-status-msg">
+              No se pudo cargar la imagen de evidencia.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </ng-container>
+
+    <ng-template #paqueteNoEncontrado>
+      <section class="not-found-card">
+        <div class="not-found-icon">
+          <span>!</span>
+        </div>
+
+        <h2>Paquete no encontrado</h2>
+
+        <p>
+          {{ errorMensaje || 'No encontramos un paquete con ese código de seguimiento.' }}
+        </p>
+
+        <button type="button" (click)="volverAConsulta()">
+          Volver a la consulta
+        </button>
+      </section>
+    </ng-template>
+
+  </ng-container>
+</div>

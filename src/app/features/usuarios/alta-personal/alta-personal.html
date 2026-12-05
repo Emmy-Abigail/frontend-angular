@@ -1,3 +1,4 @@
+
 <div class="page-container">
 
   <!-- Breadcrumb -->
@@ -69,6 +70,9 @@
             [(ngModel)]="telefono"
             (input)="onTelefonoInput($event)"
           />
+          @if (telefonoAdvertencia) {
+            <small class="helper-text helper-text-warning">{{ telefonoAdvertencia }}</small>
+          }
         </div>
       </div>
 
@@ -102,7 +106,7 @@
         </div>
       </div>
 
-      <!-- Fila Condicional para OPERADOR (Visily pág 10) -->
+      <!-- Fila Condicional para OPERADOR -->
       @if (rol === 'OPERADOR') {
         <div class="form-group full-width">
           <label for="sede">Sede</label>
@@ -112,8 +116,9 @@
             [(ngModel)]="id_sede"
             required
           >
+            <option [ngValue]="null" disabled>Selecciona una sede</option>
             @for (sede of sedes; track sede.id) {
-              <option [value]="sede.id">
+              <option [ngValue]="sede.id">
                 {{ sede.nombre }}
               </option>
             }
@@ -121,7 +126,7 @@
         </div>
       }
 
-      <!-- Fila Condicional para CONDUCTOR (Visily pág 11) -->
+      <!-- Fila Condicional para CONDUCTOR -->
       @if (rol === 'CONDUCTOR') {
         <div class="form-row">
           <div class="form-group">
@@ -130,6 +135,7 @@
               id="vehiculo"
               name="id_tipo_vehiculo"
               [(ngModel)]="id_tipo_vehiculo"
+              (change)="onTipoVehiculoChange()"
               required
             >
               @for (tipo of vehicleTypes; track tipo.id) {
@@ -146,10 +152,13 @@
               id="placa"
               name="placa"
               type="text"
-              placeholder="Ej. ABC-1234"
+              [placeholder]="placaPlaceholder"
+              [maxlength]="placaMaxLength"
               [(ngModel)]="placa"
+              (input)="onPlacaInput($event)"
               required
             />
+            <small class="helper-text">{{ placaFormatoAyuda }}</small>
           </div>
         </div>
       }
@@ -179,7 +188,7 @@
 
 </div>
 
-<!-- Modal Flotante de Éxito con Credencial Temporal (Visily 11.5) -->
+<!-- Modal Flotante de Éxito con Credencial Temporal -->
 @if (usuarioCreado) {
   <div class="modal-backdrop">
     <div class="modal-card">
