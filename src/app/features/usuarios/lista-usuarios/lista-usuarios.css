@@ -525,3 +525,56 @@
     width: 100%;
   }
 }
+
+/* Modal de error al cambiar el estado de un usuario */
+.error-backdrop {
+  z-index: 1100;
+}
+
+.error-modal-card {
+  max-width: 420px;
+  animation: errorModalAppear 0.2s ease-out;
+}
+
+.error-icon-badge {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #fee2e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.error-modal-description {
+  margin: 0 0 26px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #64748b;
+  text-align: center;
+}
+
+.error-close-button {
+  min-width: 130px;
+}
+
+@keyframes errorModalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Modo oscuro */
+:host-context(html[data-theme='dark']) .error-icon-badge {
+  background-color: #4c1d2a;
+}
+
+:host-context(html[data-theme='dark']) .error-modal-description {
+  color: #cbd5e1;
+}
