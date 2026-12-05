@@ -1,3 +1,4 @@
+
 <div class="pagina-detalle">
   @if (mensajeErrorAcceso) {
     <header class="encabezado">
@@ -31,594 +32,609 @@
       </section>
     </main>
   } @else {
-  <header class="encabezado">
-    <button
-      class="boton-volver"
-      type="button"
-      (click)="volver()"
-      aria-label="Volver"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
-    </button>
+    <header class="encabezado">
+      <button
+        class="boton-volver"
+        type="button"
+        (click)="volver()"
+        aria-label="Volver"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
 
-    <h1>
-      {{
-        mostrarRegistroEntrega
-          ? 'Registrar entrega'
-          : mostrarRegistroFallo
-            ? 'REGISTRO DE FALLO'
-            : 'DETALLE DEL PAQUETE'
-      }}
-    </h1>
-  </header>
+      <h1>
+        {{
+          mostrarRegistroEntrega
+            ? 'Registrar entrega'
+            : mostrarRegistroFallo
+              ? 'REGISTRO DE FALLO'
+              : 'DETALLE DEL PAQUETE'
+        }}
+      </h1>
+    </header>
 
-  <!-- DETALLE DEL PAQUETE -->
-  @if (
-    !mostrarRegistroEntrega &&
-    !mostrarRegistroFallo &&
-    !mostrarEntregaExitosa
-  ) {
-    <main class="contenido">
-      <!-- Banner ID de rastreo y estado -->
-      <section class="tracking">
-        <div>
-          <span class="etiqueta">ID DE RASTREO</span>
-          <h2>{{ paquete.tracking }}</h2>
-        </div>
+    <!-- DETALLE DEL PAQUETE -->
+    @if (
+      !mostrarRegistroEntrega &&
+      !mostrarRegistroFallo &&
+      !mostrarEntregaExitosa
+    ) {
+      <main class="contenido">
+        <!-- Banner ID de rastreo y estado -->
+        <section class="tracking">
+          <div>
+            <span class="etiqueta">ID DE RASTREO</span>
+            <h2>{{ paquete.tracking }}</h2>
+          </div>
 
-        <span
-          class="estado"
-          [class.asignado]="estadoLote === 'ASIGNADO'"
-          [class.en-ruta]="estadoLote === 'EN RUTA'"
-        >
-          {{ estadoLote }}
-        </span>
-      </section>
+          <span
+            class="estado"
+            [class.asignado]="estadoLote === 'ASIGNADO'"
+            [class.en-ruta]="estadoLote === 'EN RUTA'"
+          >
+            {{ estadoLote }}
+          </span>
+        </section>
 
-      <!-- Tarjeta del Destinatario con llamada (tel:) y mapa -->
-      <section class="tarjeta">
-        <h3 class="tarjeta-titulo">
-          <svg viewBox="0 0 24 24" class="icono-seccion" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          DESTINATARIO
-        </h3>
+        <!-- Tarjeta del Destinatario con llamada y mapa -->
+        <section class="tarjeta">
+          <h3 class="tarjeta-titulo">
+            <svg viewBox="0 0 24 24" class="icono-seccion" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            DESTINATARIO
+          </h3>
 
-        <div class="campo">
-          <span class="etiqueta">Nombre completo</span>
-          <p class="nombre-destinatario">{{ paquete.destinatario }}</p>
-        </div>
+          <div class="campo">
+            <span class="etiqueta">Nombre completo</span>
+            <p class="nombre-destinatario">{{ paquete.destinatario }}</p>
+          </div>
 
-        <!-- Teléfono con botón de llamada directa (tel:) -->
-        <div class="campo campo-accionable">
-          <div class="campo-texto">
-            <span class="etiqueta">Teléfono</span>
-            <a [href]="'tel:' + sanitizePhone(paquete.telefono)" class="telefono-enlace">
-              {{ paquete.telefono }}
+          <div class="campo campo-accionable">
+            <div class="campo-texto">
+              <span class="etiqueta">Teléfono</span>
+              <a [href]="'tel:' + sanitizePhone(paquete.telefono)" class="telefono-enlace">
+                {{ paquete.telefono }}
+              </a>
+            </div>
+
+            <a
+              class="boton-accion-redondo btn-llamar"
+              [href]="'tel:' + sanitizePhone(paquete.telefono)"
+              aria-label="Llamar al destinatario"
+              title="Llamar al teléfono del destinatario"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.05 8.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.69A2 2 0 0 1 22 16.92z"
+                />
+              </svg>
             </a>
           </div>
 
-          <a
-            class="boton-accion-redondo btn-llamar"
-            [href]="'tel:' + sanitizePhone(paquete.telefono)"
-            aria-label="Llamar al destinatario"
-            title="Llamar al teléfono del destinatario"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.05 8.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.69A2 2 0 0 1 22 16.92z"
-              />
-            </svg>
-          </a>
-        </div>
-
-        <!-- Dirección con botón de enlace directo a Google Maps -->
-        <div class="campo campo-accionable">
-          <div class="campo-texto">
-            <span class="etiqueta">Dirección de entrega</span>
-            <p class="direccion-texto">{{ paquete.direccion }}</p>
-          </div>
-
-          <a
-            class="boton-accion-redondo btn-mapa"
-            [href]="getGoogleMapsUrl(paquete.direccion)"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Ver dirección en Google Maps"
-            title="Abrir ubicación en Google Maps"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-          </a>
-        </div>
-      </section>
-
-      <!-- Especificaciones técnicas del paquete -->
-      <section class="tarjeta">
-        <h3 class="tarjeta-titulo">
-          <svg viewBox="0 0 24 24" class="icono-seccion" aria-hidden="true">
-            <path d="M12 2.8 21 7.7 12 12.6 3 7.7 12 2.8Z" />
-            <path d="M3 7.7v9l9 5 9-5v-9" />
-            <path d="M12 12.6v9.1" />
-          </svg>
-          ESPECIFICACIONES TÉCNICAS
-        </h3>
-
-        <div class="fila-detalles">
-          <div class="campo">
-            <span class="etiqueta">
-              <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="m12 12 4-4" />
-              </svg>
-              PESO
-            </span>
-            <p class="valor-especificacion">{{ paquete.peso }}</p>
-          </div>
-
-          <div class="campo">
-            <span class="etiqueta">
-              <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-              </svg>
-              DIMENSIONES
-            </span>
-            <p class="valor-especificacion">{{ paquete.dimensiones }}</p>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    @if (estaFinalizado) {
-      <div class="tarjeta-estado-finalizado" [class.finalizado-entregado]="estadoFinalizado === 'ENTREGADO'" [class.finalizado-fallido]="estadoFinalizado === 'FALLIDO'">
-        <div class="icono-finalizado">
-          @if (estadoFinalizado === 'ENTREGADO') {
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          } @else {
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/>
-              <line x1="15" y1="9" x2="9" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <line x1="9" y1="9" x2="15" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          }
-        </div>
-        <div class="info-finalizado">
-          <h3>Entrega ya registrada</h3>
-          <p>Este paquete ya fue registrado como <strong>{{ estadoFinalizado === 'ENTREGADO' ? 'ENTREGADO' : 'FALLIDO' }}</strong>.</p>
-        </div>
-      </div>
-
-      <footer class="acciones acciones-volver">
-        <button class="boton boton-principal btn-volver-al-lote" type="button" (click)="volver()">
-          Volver al lote
-        </button>
-      </footer>
-    } @else if (estadoLote === 'EN RUTA') {
-      <footer class="acciones">
-        <button
-          class="boton boton-fallido"
-          type="button"
-          (click)="registrarFallido()"
-        >
-          <svg viewBox="0 0 24 24" class="icono-boton" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="15" y1="9" x2="9" y2="15" />
-            <line x1="9" y1="9" x2="15" y2="15" />
-          </svg>
-          REGISTRAR FALLIDO
-        </button>
-
-        <button
-          class="boton boton-principal"
-          type="button"
-          (click)="registrarEntrega()"
-        >
-          <svg viewBox="0 0 24 24" class="icono-boton" aria-hidden="true">
-            <path d="m5 12 4 4L19 6" />
-          </svg>
-          REGISTRAR ENTREGA
-        </button>
-      </footer>
-    }
-  }
-
-  <!-- REGISTRO DE ENTREGA (Visily Páginas 19 y 20) -->
-  @if (mostrarRegistroEntrega) {
-    <main class="contenido contenido-registro">
-      <!-- Alerta de validación cuando falta la foto (Visily Página 20) -->
-      @if (mostrarErrorFoto) {
-        <div class="alerta-error-foto" role="alert">
-          <div class="alerta-icono">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </div>
-          <div>
-            <strong>ERROR DE VALIDACIÓN</strong>
-            <p>La foto es obligatoria para confirmar la entrega.</p>
-          </div>
-        </div>
-      }
-
-      <section class="instruccion">
-        <h2>Registrar entrega</h2>
-        <span class="subtitulo-parada">PARADA {{ numeroParada }}</span>
-      </section>
-
-      <!-- Zona de captura de fotografía obligatoria -->
-      <section class="tarjeta tarjeta-foto" [class.borde-error]="mostrarErrorFoto">
-        <div class="cabecera-foto">
-          <h3 class="foto-titulo">
-            <svg viewBox="0 0 24 24" class="icono-seccion" aria-hidden="true">
-              <path
-                d="M14 4h-4l-2 3H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4z"
-              />
-              <circle cx="12" cy="13" r="3.5" />
-            </svg>
-            Evidencia fotográfica
-          </h3>
-          <span class="tag-obligatorio">* OBLIGATORIO</span>
-        </div>
-
-        <input
-          #inputFoto
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          (change)="seleccionarFoto($event)"
-        />
-
-        @if (vistaPreviaFoto) {
-          <div class="vista-foto">
-            <img
-              [src]="vistaPreviaFoto"
-              alt="Fotografía de evidencia de entrega"
-            />
-            <button
-              class="quitar-foto"
-              type="button"
-              (click)="quitarFoto()"
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-              Quitar fotografía
-            </button>
-          </div>
-        } @else {
-          <button
-            class="zona-foto"
-            type="button"
-            (click)="abrirSelectorFoto()"
-          >
-            <div class="icono-camara-circulo">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M14 4h-4l-2 3H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4z"
-                />
-                <circle cx="12" cy="13" r="3.5" />
-              </svg>
+          <div class="campo campo-accionable">
+            <div class="campo-texto">
+              <span class="etiqueta">Dirección de entrega</span>
+              <p class="direccion-texto">{{ paquete.direccion }}</p>
             </div>
-            <strong>Tomar fotografía</strong>
-            <span>asegúrese de mostrar el paquete y la fachada</span>
-          </button>
-        }
 
-        @if (mostrarErrorFoto) {
-          <p class="error-foto-texto">
-            Por favor, adjunte una imagen para continuar.
-          </p>
-        }
-      </section>
-
-      <!-- Comentario opcional -->
-      <section class="tarjeta">
-        <label for="comentario" class="etiqueta-comentario">
-          COMENTARIO (OPCIONAL)
-        </label>
-        <textarea
-          id="comentario"
-          [(ngModel)]="comentario"
-          placeholder="Ej. Se dejó el paquete en recepción."
-          rows="3"
-        ></textarea>
-      </section>
-    </main>
-
-    <footer class="acciones acciones-registro">
-      <button
-        class="boton boton-secundario"
-        type="button"
-        (click)="mostrarRegistroEntrega = false"
-      >
-        Cancelar
-      </button>
-
-      <button
-        class="boton boton-principal"
-        type="button"
-        (click)="solicitarConfirmacionEntrega()"
-      >
-        <svg viewBox="0 0 24 24" class="icono-boton" aria-hidden="true">
-          <path d="m5 12 4 4L19 6" />
-        </svg>
-        Confirmar Entrega
-      </button>
-    </footer>
-  }
-
-  <!-- CONFIRMAR ENTREGA: MODAL BOTTOM SHEET (Visily Página 21) -->
-  @if (mostrarConfirmacionEntrega) {
-    <div class="fondo-modal fondo-modal-inferior" role="presentation" (click)="cerrarConfirmacionEntrega()">
-      <section
-        class="modal modal-inferior"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-confirmacion-entrega"
-        (click)="$event.stopPropagation()"
-      >
-        <h2 id="titulo-confirmacion-entrega">
-          ¿Confirmar la entrega?
-        </h2>
-
-        <p class="modal-subtexto">
-          <strong>{{ paquete.tracking }}</strong> quedará como
-          Entregado con la foto. Es un estado final y no se puede cambiar.
-        </p>
-
-        @if (mensajeErrorEntrega) {
-          <div class="error-fallo" style="margin-bottom: 12px;" role="alert">
-            {{ mensajeErrorEntrega }}
+            <a
+              class="boton-accion-redondo btn-mapa"
+              [href]="getGoogleMapsUrl(paquete.direccion)"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Ver dirección en Google Maps"
+              title="Abrir ubicación en Google Maps"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </a>
           </div>
-        }
+        </section>
 
-        <div class="acciones-modal">
+        <!-- Especificaciones técnicas del paquete -->
+        <section class="tarjeta">
+          <h3 class="tarjeta-titulo">
+            <svg viewBox="0 0 24 24" class="icono-seccion" aria-hidden="true">
+              <path d="M12 2.8 21 7.7 12 12.6 3 7.7 12 2.8Z" />
+              <path d="M3 7.7v9l9 5 9-5v-9" />
+              <path d="M12 12.6v9.1" />
+            </svg>
+            ESPECIFICACIONES TÉCNICAS
+          </h3>
+
+          <div class="fila-detalles">
+            <div class="campo">
+              <span class="etiqueta">
+                <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m12 12 4-4" />
+                </svg>
+                PESO
+              </span>
+              <p class="valor-especificacion">{{ paquete.peso }}</p>
+            </div>
+
+            <div class="campo">
+              <span class="etiqueta">
+                <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                </svg>
+                DIMENSIONES
+              </span>
+              <p class="valor-especificacion">{{ paquete.dimensiones }}</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      @if (estaFinalizado) {
+        <div
+          class="tarjeta-estado-finalizado"
+          [class.finalizado-entregado]="estadoFinalizado === 'ENTREGADO'"
+          [class.finalizado-fallido]="estadoFinalizado === 'FALLIDO'"
+        >
+          <div class="icono-finalizado">
+            @if (estadoFinalizado === 'ENTREGADO') {
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/>
+                <line x1="15" y1="9" x2="9" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <line x1="9" y1="9" x2="15" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            }
+          </div>
+          <div class="info-finalizado">
+            <h3>Entrega ya registrada</h3>
+            <p>Este paquete ya fue registrado como <strong>{{ estadoFinalizado === 'ENTREGADO' ? 'ENTREGADO' : 'FALLIDO' }}</strong>.</p>
+          </div>
+        </div>
+
+        <footer class="acciones acciones-volver">
+          <button class="boton boton-principal btn-volver-al-lote" type="button" (click)="volver()">
+            Volver al lote
+          </button>
+        </footer>
+      } @else if (estadoLote === 'EN RUTA') {
+        <footer class="acciones">
           <button
-            class="boton boton-secundario"
+            class="boton boton-fallido"
             type="button"
-            (click)="cerrarConfirmacionEntrega()"
+            (click)="registrarFallido()"
           >
-            Revisar
+            <svg viewBox="0 0 24 24" class="icono-boton" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+            REGISTRAR FALLIDO
           </button>
 
           <button
             class="boton boton-principal"
             type="button"
-            [disabled]="guardandoEntrega"
-            (click)="confirmarEntregaDefinitiva()"
+            (click)="registrarEntrega()"
           >
-            {{ guardandoEntrega ? 'Confirmando...' : 'Sí, confirmar' }}
+            <svg viewBox="0 0 24 24" class="icono-boton" aria-hidden="true">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+            REGISTRAR ENTREGA
           </button>
-        </div>
-      </section>
-    </div>
-  }
+        </footer>
+      }
+    }
 
-  <!-- REGISTRO DE FALLO (Visily Página 22) -->
-  @if (mostrarRegistroFallo) {
-    <main class="contenido contenido-registro-fallo">
-      <!-- Tarjeta resumen paquete seleccionado -->
-      <section class="resumen-paquete-fallo">
-        <span class="etiqueta-seccion">PAQUETE SELECCIONADO</span>
+    <!-- REGISTRO DE ENTREGA -->
+    @if (mostrarRegistroEntrega) {
+      <main class="contenido contenido-registro">
+        @if (mostrarErrorFoto) {
+          <div class="alerta-error-foto" role="alert">
+            <div class="alerta-icono">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            </div>
+            <div>
+              <strong>ERROR DE VALIDACIÓN</strong>
+              <p>La foto es obligatoria para confirmar la entrega.</p>
+            </div>
+          </div>
+        }
 
-        <div class="resumen-fallo-fila">
-          <div class="icono-paquete-fallo">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+        <section class="instruccion">
+          <h2>Registrar entrega</h2>
+          <span class="subtitulo-parada">PARADA {{ numeroParada }}</span>
+        </section>
+
+        <section class="tarjeta tarjeta-foto" [class.borde-error]="mostrarErrorFoto">
+          <div class="cabecera-foto">
+            <h3 class="foto-titulo">
+              <svg viewBox="0 0 24 24" class="icono-seccion" aria-hidden="true">
+                <path
+                  d="M14 4h-4l-2 3H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4z"
+                />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+              Evidencia fotográfica
+            </h3>
+            <span class="tag-obligatorio">* OBLIGATORIO</span>
+          </div>
+
+          <input
+            #inputFoto
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            (change)="seleccionarFoto($event)"
+          />
+
+          @if (vistaPreviaFoto) {
+            <div class="vista-foto">
+              <img
+                [src]="vistaPreviaFoto"
+                alt="Fotografía de evidencia de entrega"
+              />
+              <button
+                class="quitar-foto"
+                type="button"
+                (click)="quitarFoto()"
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+                Quitar fotografía
+              </button>
+            </div>
+          } @else {
+            <button
+              class="zona-foto"
+              type="button"
+              (click)="abrirSelectorFoto()"
+            >
+              <div class="icono-camara-circulo">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M14 4h-4l-2 3H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4z"
+                  />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+              </div>
+              <strong>Tomar fotografía</strong>
+              <span>asegúrese de mostrar el paquete y la fachada</span>
+            </button>
+          }
+
+          @if (mostrarErrorFoto) {
+            <p class="error-foto-texto">
+              Por favor, adjunte una imagen para continuar.
+            </p>
+          }
+        </section>
+
+        <section class="tarjeta">
+          <label for="comentario" class="etiqueta-comentario">
+            COMENTARIO (OPCIONAL)
+          </label>
+          <textarea
+            id="comentario"
+            [(ngModel)]="comentario"
+            placeholder="Ej. Se dejó el paquete en recepción."
+            rows="3"
+          ></textarea>
+        </section>
+      </main>
+
+      <footer class="acciones acciones-registro">
+        <button
+          class="boton boton-secundario"
+          type="button"
+          (click)="mostrarRegistroEntrega = false"
+        >
+          Cancelar
+        </button>
+
+        <button
+          class="boton boton-principal"
+          type="button"
+          (click)="solicitarConfirmacionEntrega()"
+        >
+          <svg viewBox="0 0 24 24" class="icono-boton" aria-hidden="true">
+            <path d="m5 12 4 4L19 6" />
+          </svg>
+          Confirmar Entrega
+        </button>
+      </footer>
+    }
+
+    <!-- CONFIRMAR ENTREGA -->
+    @if (mostrarConfirmacionEntrega) {
+      <div class="fondo-modal fondo-modal-inferior" role="presentation" (click)="cerrarConfirmacionEntrega()">
+        <section
+          class="modal modal-inferior"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="titulo-confirmacion-entrega"
+          (click)="$event.stopPropagation()"
+        >
+          <h2 id="titulo-confirmacion-entrega">
+            ¿Confirmar la entrega?
+          </h2>
+
+          <p class="modal-subtexto">
+            <strong>{{ paquete.tracking }}</strong> quedará como
+            Entregado con la foto. Es un estado final y no se puede cambiar.
+          </p>
+
+          @if (mensajeErrorEntrega) {
+            <div class="error-fallo" style="margin-bottom: 12px;" role="alert">
+              {{ mensajeErrorEntrega }}
+            </div>
+          }
+
+          <div class="acciones-modal">
+            <button
+              class="boton boton-secundario"
+              type="button"
+              (click)="cerrarConfirmacionEntrega()"
+            >
+              Revisar
+            </button>
+
+            <button
+              class="boton boton-principal"
+              type="button"
+              [disabled]="guardandoEntrega"
+              (click)="confirmarEntregaDefinitiva()"
+            >
+              {{ guardandoEntrega ? 'Confirmando...' : 'Sí, confirmar' }}
+            </button>
+          </div>
+        </section>
+      </div>
+    }
+
+    <!-- REGISTRO DE FALLO -->
+    @if (mostrarRegistroFallo) {
+      <main class="contenido contenido-registro-fallo">
+
+        <!-- Tarjeta resumen paquete seleccionado -->
+        <section class="resumen-paquete-fallo">
+          <h2 class="titulo-seccion-fallo titulo-resumen-fallo">
+            <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
               <path d="M12 2.8 21 7.7 12 12.6 3 7.7 12 2.8Z" />
               <path d="M3 7.7v9l9 5 9-5v-9" />
               <path d="M12 12.6v9.1" />
             </svg>
-          </div>
+            PAQUETE SELECCIONADO
+          </h2>
 
-          <div class="resumen-fallo-datos">
-            <div class="fallo-cabecera-linea">
-              <strong>{{ paquete.tracking }}</strong>
-              <span class="referencia-fallo">REF #{{ numeroParada }}</span>
+          <div class="resumen-fallo-fila">
+            <div class="icono-paquete-fallo">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2.8 21 7.7 12 12.6 3 7.7 12 2.8Z" />
+                <path d="M3 7.7v9l9 5 9-5v-9" />
+                <path d="M12 12.6v9.1" />
+              </svg>
             </div>
-            <span class="destinatario-fallo">{{ paquete.destinatario }}</span>
-            <p class="direccion-fallo">{{ paquete.direccion }}</p>
-          </div>
-        </div>
-      </section>
 
-      <!-- Motivo obligatorio (Visily Página 22 con 4 opciones) -->
-      <section class="seccion-fallo">
-        <h2 class="titulo-seccion-fallo">
-          <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
-            <rect x="5" y="4" width="14" height="17" rx="2" />
-            <path d="M9 4V2h6v2M8 10h8M8 14h8" />
-          </svg>
-          MOTIVO <span>*</span>
-        </h2>
+            <div class="resumen-fallo-datos">
+              <div class="fallo-cabecera-linea">
+                <strong>{{ paquete.tracking }}</strong>
+                <span class="referencia-fallo">PARADA {{ numeroParada }}</span>
+              </div>
 
-        <div class="opciones-fallo">
-          @for (m of motivosFallo; track m.id) {
-            <button
-              class="opcion-fallo"
-              [class.seleccionado]="motivoFallo === m.label"
-              type="button"
-              [attr.aria-pressed]="motivoFallo === m.label"
-              (click)="seleccionarMotivoFallo(m.label)"
-            >
-              <span class="casilla-fallo">
-                @if (motivoFallo === m.label) {
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m5 12 4 4L19 6" />
-                  </svg>
-                }
+              <span class="destinatario-fallo">
+                {{ paquete.destinatario }}
               </span>
-              <span>{{ m.label }}</span>
-            </button>
-          }
-        </div>
-      </section>
 
-      @if (esMotivoOtro) {
-        <section class="seccion-fallo seccion-motivo-otro">
-          <label class="titulo-seccion-fallo" for="motivo-otro">
+              <p class="direccion-fallo">
+                {{ paquete.direccion }}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Motivo obligatorio -->
+        <section class="seccion-fallo">
+          <h2 class="titulo-seccion-fallo">
             <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
-              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              <rect x="5" y="4" width="14" height="17" rx="2" />
+              <path d="M9 4V2h6v2M8 10h8M8 14h8" />
             </svg>
-            DESCRIBE EL MOTIVO <span>*</span>
+            MOTIVO <span>*</span>
+          </h2>
+
+          <div class="opciones-fallo">
+            @for (m of motivosFallo; track m.id) {
+              <button
+                class="opcion-fallo"
+                [class.seleccionado]="motivoFallo === m.label"
+                type="button"
+                [attr.aria-pressed]="motivoFallo === m.label"
+                (click)="seleccionarMotivoFallo(m.label)"
+              >
+                <span class="casilla-fallo">
+                  @if (motivoFallo === m.label) {
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6" />
+                    </svg>
+                  }
+                </span>
+                <span>{{ m.label }}</span>
+              </button>
+            }
+          </div>
+        </section>
+
+        @if (esMotivoOtro) {
+          <section class="seccion-fallo seccion-motivo-otro">
+            <label class="titulo-seccion-fallo" for="motivo-otro">
+              <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
+                <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+              DESCRIBE EL MOTIVO <span>*</span>
+            </label>
+
+            <input
+              id="motivo-otro"
+              type="text"
+              class="input-fallo-texto"
+              [(ngModel)]="motivoOtro"
+              placeholder="Especifica el motivo (mínimo 5 caracteres)"
+              maxlength="255"
+              (input)="mostrarErrorFallo = false"
+            />
+
+            @if (motivoOtro.trim().length > 0 && motivoOtro.trim().length < 5) {
+              <span class="ayuda-fallo error-texto">El motivo debe tener al menos 5 caracteres.</span>
+            }
+          </section>
+        }
+
+        <!-- Observación obligatoria -->
+        <section class="seccion-fallo seccion-observacion-fallo">
+          <label class="titulo-seccion-fallo" for="observacion-fallo">
+            <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6M8 13h8M8 17h8" />
+            </svg>
+            OBSERVACIÓN <span>*</span>
           </label>
 
-          <input
-            id="motivo-otro"
-            type="text"
-            class="input-fallo-texto"
-            [(ngModel)]="motivoOtro"
-            placeholder="Especifica el motivo (mínimo 5 caracteres)"
-            maxlength="255"
+          <textarea
+            id="observacion-fallo"
+            class="textarea-fallo"
+            [(ngModel)]="observacionFallo"
+            placeholder="Ingrese detalles obligatorios sobre el fallo de entrega."
+            rows="3"
             (input)="mostrarErrorFallo = false"
-          />
-          @if (motivoOtro.trim().length > 0 && motivoOtro.trim().length < 5) {
-            <span class="ayuda-fallo error-texto">El motivo debe tener al menos 5 caracteres.</span>
-          }
+          ></textarea>
         </section>
-      }
 
-      <!-- Observación obligatoria (Visily Página 22) -->
-      <section class="seccion-fallo seccion-observacion-fallo">
-        <label class="titulo-seccion-fallo" for="observacion-fallo">
-          <svg viewBox="0 0 24 24" class="icono-mini" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <path d="M14 2v6h6M8 13h8M8 17h8" />
-          </svg>
-          OBSERVACIÓN <span>*</span>
-        </label>
-
-        <textarea
-          id="observacion-fallo"
-          class="textarea-fallo"
-          [(ngModel)]="observacionFallo"
-          placeholder="Ingrese detalles obligatorios sobre el fallo de entrega."
-          rows="3"
-          (input)="mostrarErrorFallo = false"
-        ></textarea>
-      </section>
-
-      @if (mostrarErrorFallo || (motivoFallo && !observacionFallo.trim()) || (esMotivoOtro && (!motivoOtro.trim() || motivoOtro.trim().length < 5))) {
-        <div class="error-fallo" role="alert">
-          @if (esMotivoOtro && (!motivoOtro.trim() || motivoOtro.trim().length < 5)) {
-            Debes describir el motivo con al menos 5 caracteres y agregar una observación.
-          } @else {
-            La observación es obligatoria. Por favor ingresa el detalle del fallo.
-          }
-        </div>
-      }
-    </main>
-
-    <footer class="acciones acciones-fallo">
-      <button
-        class="boton boton-confirmar-fallo"
-        type="button"
-        [disabled]="!puedeConfirmarFallo"
-        (click)="solicitarConfirmacionFallo()"
-      >
-        Confirmar fallo
-      </button>
-    </footer>
-  }
-
-  <!-- CONFIRMACIÓN DE FALLO: HOJA INFERIOR (Visily Página 23) -->
-  @if (mostrarConfirmacionFallo) {
-    <div
-      class="fondo-modal fondo-modal-inferior"
-      role="presentation"
-      (click)="cerrarConfirmacionFallo()"
-    >
-      <section
-        class="modal modal-fallo modal-inferior"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-confirmacion-fallo"
-        (click)="$event.stopPropagation()"
-      >
-        <h2 id="titulo-confirmacion-fallo">
-          ¿Registrar como fallido?
-        </h2>
-
-        <p class="modal-subtexto">
-          El paquete quedará registrado como fallido. Este estado no se puede cambiar.
-        </p>
-        @if (esMotivoOtro && motivoOtro.trim()) {
-          <p class="modal-subtexto modal-detalle-motivo">
-            <strong>Motivo:</strong> {{ motivoOtro }}
-          </p>
-        }
-
-        @if (mensajeErrorFallo) {
-          <div class="error-fallo" style="margin-bottom: 12px;" role="alert">
-            {{ mensajeErrorFallo }}
+        @if (mostrarErrorFallo || (motivoFallo && !observacionFallo.trim()) || (esMotivoOtro && (!motivoOtro.trim() || motivoOtro.trim().length < 5))) {
+          <div class="error-fallo" role="alert">
+            @if (esMotivoOtro && (!motivoOtro.trim() || motivoOtro.trim().length < 5)) {
+              Debes describir el motivo con al menos 5 caracteres y agregar una observación.
+            } @else {
+              La observación es obligatoria. Por favor ingresa el detalle del fallo.
+            }
           </div>
         }
+      </main>
 
-        <div class="acciones-modal">
-          <button
-            class="boton boton-revisar-fallo"
-            type="button"
-            (click)="volverARegistroFallo()"
-          >
-            Revisar
-          </button>
-
-          <button
-            class="boton boton-confirmar-fallo"
-            type="button"
-            [disabled]="guardandoFallo"
-            (click)="confirmarFalloDefinitivo()"
-          >
-            {{ guardandoFallo ? 'Registrando...' : 'Sí, registrar' }}
-          </button>
-        </div>
-      </section>
-    </div>
-  }
-
-  <!-- ENTREGA EXITOSA (Visily Páginas 21/23) -->
-  @if (mostrarEntregaExitosa) {
-    <div class="fondo-modal" role="presentation">
-      <section
-        class="modal modal-exito"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-exito"
-      >
-        <div class="icono-modal icono-exito">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m5 12 4 4L19 6" />
-          </svg>
-        </div>
-
-        <h2 id="titulo-exito">¡Entrega confirmada!</h2>
-        <p>El paquete se ha registrado como entregado correctamente.</p>
-
-        <div class="codigo-modal">
-          <span>Código de seguimiento</span>
-          <strong>{{ paquete.tracking }}</strong>
-        </div>
-
+      <footer class="acciones acciones-fallo">
         <button
-          class="boton boton-principal boton-completo"
+          class="boton boton-confirmar-fallo"
           type="button"
-          (click)="cerrarEntregaExitosa()"
+          [disabled]="!puedeConfirmarFallo"
+          (click)="solicitarConfirmacionFallo()"
         >
-          Volver al lote
+          Confirmar fallo
         </button>
-      </section>
-    </div>
-  }
+      </footer>
+    }
+
+    <!-- CONFIRMACIÓN DE FALLO -->
+    @if (mostrarConfirmacionFallo) {
+      <div
+        class="fondo-modal fondo-modal-inferior"
+        role="presentation"
+        (click)="cerrarConfirmacionFallo()"
+      >
+        <section
+          class="modal modal-fallo modal-inferior"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="titulo-confirmacion-fallo"
+          (click)="$event.stopPropagation()"
+        >
+          <h2 id="titulo-confirmacion-fallo">
+            ¿Registrar como fallido?
+          </h2>
+
+          <p class="modal-subtexto">
+            El paquete quedará registrado como fallido. Este estado no se puede cambiar.
+          </p>
+
+          @if (esMotivoOtro && motivoOtro.trim()) {
+            <p class="modal-subtexto modal-detalle-motivo">
+              <strong>Motivo:</strong> {{ motivoOtro }}
+            </p>
+          }
+
+          @if (mensajeErrorFallo) {
+            <div class="error-fallo" style="margin-bottom: 12px;" role="alert">
+              {{ mensajeErrorFallo }}
+            </div>
+          }
+
+          <div class="acciones-modal">
+            <button
+              class="boton boton-revisar-fallo"
+              type="button"
+              (click)="volverARegistroFallo()"
+            >
+              Revisar
+            </button>
+
+            <button
+              class="boton boton-confirmar-fallo"
+              type="button"
+              [disabled]="guardandoFallo"
+              (click)="confirmarFalloDefinitivo()"
+            >
+              {{ guardandoFallo ? 'Registrando...' : 'Sí, registrar' }}
+            </button>
+          </div>
+        </section>
+      </div>
+    }
+
+    <!-- ENTREGA EXITOSA -->
+    @if (mostrarEntregaExitosa) {
+      <div class="fondo-modal" role="presentation">
+        <section
+          class="modal modal-exito"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="titulo-exito"
+        >
+          <div class="icono-modal icono-exito">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          </div>
+
+          <h2 id="titulo-exito">¡Entrega confirmada!</h2>
+          <p>El paquete se ha registrado como entregado correctamente.</p>
+
+          <div class="codigo-modal">
+            <span>Código de seguimiento</span>
+            <strong>{{ paquete.tracking }}</strong>
+          </div>
+
+          <button
+            class="boton boton-principal boton-completo"
+            type="button"
+            (click)="cerrarEntregaExitosa()"
+          >
+            Volver al lote
+          </button>
+        </section>
+      </div>
+    }
   }
 </div>

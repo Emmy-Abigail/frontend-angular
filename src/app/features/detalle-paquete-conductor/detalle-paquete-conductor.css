@@ -669,6 +669,18 @@
   background: #ffffff;
 }
 
+.titulo-resumen-fallo {
+  margin-bottom: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.65px;
+  color: #344054;
+}
+
+.titulo-resumen-fallo svg {
+  color: #667085;
+}
+
 .resumen-fallo-fila {
   display: flex;
   align-items: flex-start;
@@ -726,13 +738,14 @@
 
 .referencia-fallo {
   flex-shrink: 0;
-  padding: 5px 7px;
-  border-radius: 5px;
-  background: #f2f4f7;
-  color: #667085;
-  font-size: 9px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.3px;
+  white-space: nowrap;
 }
 
 .seccion-fallo {
@@ -1744,4 +1757,30 @@
 
 :host-context(html[data-theme='dark']) .info-finalizado p {
   color: #cbd5e1;
+}
+
+:host-context(html[data-theme='dark']) .titulo-resumen-fallo {
+  color: #cbd5e1;
+}
+
+:host-context(html[data-theme='dark']) .titulo-resumen-fallo svg {
+  color: #94a3b8;
+}
+
+:host-context(html[data-theme='dark']) .referencia-fallo {
+  background: #1e3a5f;
+  color: #93c5fd;
+}
+
+.fallo-cabecera-linea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.referencia-fallo {
+  margin-left: auto;
+  flex-shrink: 0;
 }
