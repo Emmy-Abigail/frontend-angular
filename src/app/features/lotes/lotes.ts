@@ -1,3 +1,4 @@
+
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
@@ -27,7 +28,6 @@ interface Lote {
   version?: number;
   sede?: string;
   fechaCreacion?: string;
-  fechaCreacionOrden?: number;
   paqueteMasAntiguo?: string;
 }
 
@@ -43,6 +43,7 @@ interface Paquete {
   id: number;
   parada?: number;
   tracking: string;
+  remitente: string;
   destinatario: string;
   receptor?: string;
   distrito: string;
@@ -60,18 +61,10 @@ interface Paquete {
   styleUrl: './lotes.css',
 })
 export class Lotes implements OnInit {
-  obtenerCapacidadPeso(vehiculo: string, capacidadBackend?: number): number {
-    const v = (vehiculo || '').toLowerCase();
-    if (v.includes('camion') || v.includes('camión')) return 1000;
-    if (v.includes('auto')) return 200;
-    if (v.includes('moto') || v.includes('motorizado')) return 20;
-    if (capacidadBackend && capacidadBackend > 20) return Number(capacidadBackend);
-    return 20;
-  }
-
   private operadorService = inject(OperadorService);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
+
   readonly Math = Math;
 
   estadoSeleccionado: EstadoLotes = 'PREPARACION';
@@ -107,6 +100,72 @@ export class Lotes implements OnInit {
     this.cargarLotes();
   }
 
+  obtenerCapacidadPeso(vehiculo: string, capacidadBackend?: number): number {
+    const v = (vehiculo || '').toLowerCase();
+
+    if (v.includes('camion') || v.includes('camión')) return 1000;
+    if (v.includes('auto')) return 200;
+    if (v.includes('moto') || v.includes('motorizado')) return 20;
+    if (capacidadBackend && capacidadBackend > 20) {
+      return Number(capacidadBackend);
+    }
+
+    return 20;
+  }
+
+  // Obtiene un código de tracking independientemente del nombre
+  // utilizado por el endpoint.
+  private obtenerTracking(paquete: any): string {
+    return String(
+      paquete?.tracking_id ||
+      paquete?.tracking ||
+      paquete?.codigo_tracking ||
+      paquete?.codigo ||
+      paquete?.numero_tracking ||
+      '',
+    ).trim();
+  }
+
+  // Obtiene el nombre de una persona tanto si el backend devuelve
+  // un objeto como si devuelve directamente una cadena.
+  private obtenerNombrePersona(...valores: any[]): string {
+    for (const valor of valores) {
+      if (!valor) continue;
+
+      if (typeof valor === 'string' || typeof valor === 'number') {
+        const nombre = String(valor).trim();
+
+        if (nombre) return nombre;
+      }
+
+      if (typeof valor === 'object') {
+        const nombreCompleto =
+          valor.nombre_completo ||
+          valor.nombres_completos ||
+          valor.nombre ||
+          valor.nombres ||
+          valor.razon_social;
+
+        if (nombreCompleto) {
+          return String(nombreCompleto).trim();
+        }
+
+        const nombres = [
+          valor.nombres,
+          valor.apellido_paterno,
+          valor.apellido_materno,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+
+        if (nombres) return nombres;
+      }
+    }
+
+    return 'No disponible';
+  }
+
   cargarLotes(): void {
     this.cargandoLotes = true;
     this.mensajeErrorLotes = '';
@@ -114,6 +173,7 @@ export class Lotes implements OnInit {
     this.operadorService.listarLotes(undefined, 1, 100).subscribe({
       next: (res) => {
         this.cargandoLotes = false;
+
         const items = res?.data ?? (Array.isArray(res) ? res : []);
 
         const preparacion: Lote[] = [];
@@ -125,11 +185,13 @@ export class Lotes implements OnInit {
 
           if (l.created_at) {
             const d = new Date(l.created_at);
+
             if (!isNaN(d.getTime())) {
               horaInicio = d.toLocaleTimeString('es-PE', {
                 hour: '2-digit',
                 minute: '2-digit',
               });
+
               fechaCreacionStr = `${d.toLocaleDateString('es-PE')} ${horaInicio}`;
             }
           }
@@ -138,8 +200,10 @@ export class Lotes implements OnInit {
           const maxP = l.capacidad_paquetes || 20;
 
           let horaDesp = horaInicio;
+
           if (l.despachado_at || l.created_at) {
             const d = new Date(l.despachado_at || l.created_at);
+
             if (!isNaN(d.getTime())) {
               horaDesp = d.toLocaleTimeString('es-PE', {
                 hour: '2-digit',
@@ -149,34 +213,36 @@ export class Lotes implements OnInit {
           }
 
           let estadoDesp: EstadoDespacho = 'ASIGNADO';
+
           if (l.estado === 'EN_RUTA') estadoDesp = 'EN RUTA';
           else if (l.estado === 'CERRADO') estadoDesp = 'CERRADO';
           else if (l.estado === 'ASIGNADO') estadoDesp = 'ASIGNADO';
-
-          const vehiculoNombre = l.vehiculo?.nombre || l.vehiculo;
-          const capacidadPeso = this.obtenerCapacidadPeso(
-            vehiculoNombre,
-            l.capacidad_peso_kg,
-          );
 
           const loteObj: Lote = {
             id: l.id,
             codigo: l.codigo || `L-${l.id}`,
             zona: l.zona_destino?.nombre || l.zona || 'Zona Sur',
-            vehiculo: vehiculoNombre || 'Motorizado',
+            vehiculo: l.vehiculo?.nombre || l.vehiculo || 'Motorizado',
             paquetes: cant,
             capacidadPaquetes: maxP,
             peso: Number(l.peso_total_kg || 0),
-            capacidadPeso,
+            capacidadPeso: this.obtenerCapacidadPeso(
+              l.vehiculo?.nombre || l.vehiculo,
+              l.capacidad_peso_kg,
+            ),
             horaInicio,
             fechaCreacion: fechaCreacionStr,
-            fechaCreacionOrden: l.created_at
-              ? new Date(l.created_at).getTime()
-              : Number.MAX_SAFE_INTEGER,
             completo:
               cant >= maxP ||
-              (capacidadPeso > 0 &&
-                Number(l.peso_total_kg || 0) >= capacidadPeso),
+              (this.obtenerCapacidadPeso(
+                l.vehiculo?.nombre || l.vehiculo,
+                l.capacidad_peso_kg,
+              ) > 0 &&
+                Number(l.peso_total_kg || 0) >=
+                  this.obtenerCapacidadPeso(
+                    l.vehiculo?.nombre || l.vehiculo,
+                    l.capacidad_peso_kg,
+                  )),
             responsable: l.conductor?.nombres || l.responsable || 'Sin conductor',
             placa: l.conductor?.placa || l.placa || '-',
             estadoDespacho: estadoDesp,
@@ -192,20 +258,16 @@ export class Lotes implements OnInit {
           }
         }
 
-        // Ordenar los lotes en preparación: del más antiguo al más reciente.
-        preparacion.sort(
-          (a, b) =>
-            (a.fechaCreacionOrden ?? Number.MAX_SAFE_INTEGER) -
-            (b.fechaCreacionOrden ?? Number.MAX_SAFE_INTEGER),
-        );
-
         this.lotesPreparacion = preparacion;
         this.lotesDespachados = despachados;
+
         this.cdr.markForCheck();
       },
       error: (err) => {
         this.cargandoLotes = false;
-        this.mensajeErrorLotes = err.error?.message || 'Error al listar lotes.';
+        this.mensajeErrorLotes =
+          err.error?.message || 'Error al listar lotes.';
+
         this.cdr.markForCheck();
       },
     });
@@ -261,13 +323,16 @@ export class Lotes implements OnInit {
             }
 
             if (detalle.conductores_disponibles) {
-              this.conductores = detalle.conductores_disponibles.map((c: any) => ({
-                id: c.id,
-                nombre: c.nombres || c.nombre,
-                placa: c.placa || '',
-                estado: c.estado || 'LIBRE',
-                lotesPendientes: c.lotes_pendientes ?? c.lotesPendientes ?? 0,
-              }));
+              this.conductores = detalle.conductores_disponibles.map(
+                (c: any) => ({
+                  id: c.id,
+                  nombre: c.nombres || c.nombre,
+                  placa: c.placa || '',
+                  estado: c.estado || 'LIBRE',
+                  lotesPendientes:
+                    c.lotes_pendientes ?? c.lotesPendientes ?? 0,
+                }),
+              );
             }
 
             this.cdr.markForCheck();
@@ -299,9 +364,7 @@ export class Lotes implements OnInit {
   }
 
   abrirConfirmacionDespacho(): void {
-    if (!this.loteSeleccionado) {
-      return;
-    }
+    if (!this.loteSeleccionado) return;
 
     if (!this.conductorSeleccionado) {
       this.mensajeValidacion =
@@ -348,39 +411,47 @@ export class Lotes implements OnInit {
     const version = lote.version ?? 0;
     const loteId = lote.id || lote.codigo.replace(/\D/g, '');
 
-    this.operadorService.despacharLote(loteId, conductor.id, version).subscribe({
-      next: () => {
-        this.cerrarModalDespacho();
-        this.detalleLoteAbierto = false;
-        this.cargarLotes();
-        this.estadoSeleccionado = 'DESPACHADOS';
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        if (err.status === 409) {
-          this.mensajeValidacion =
-            err.error?.message ||
-            'Este lote ya fue despachado por otro operador.';
-          this.mostrarConflictoDespacho();
+    this.operadorService
+      .despacharLote(loteId, conductor.id, version)
+      .subscribe({
+        next: () => {
+          this.cerrarModalDespacho();
+          this.detalleLoteAbierto = false;
+          this.cargarLotes();
+          this.estadoSeleccionado = 'DESPACHADOS';
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          if (err.status === 409) {
+            this.mensajeValidacion =
+              err.error?.message ||
+              'Este lote ya fue despachado por otro operador.';
 
-          if (lote.id) {
-            this.operadorService.obtenerLote(lote.id).subscribe({
-              next: (d) => {
-                if (d && d.version !== undefined && this.loteSeleccionado) {
-                  this.loteSeleccionado.version = d.version;
-                }
-                this.cdr.markForCheck();
-              },
-            });
+            this.mostrarConflictoDespacho();
+
+            if (lote.id) {
+              this.operadorService.obtenerLote(lote.id).subscribe({
+                next: (d) => {
+                  if (
+                    d &&
+                    d.version !== undefined &&
+                    this.loteSeleccionado
+                  ) {
+                    this.loteSeleccionado.version = d.version;
+                  }
+
+                  this.cdr.markForCheck();
+                },
+              });
+            }
+          } else {
+            this.mensajeValidacion =
+              err.error?.message || 'Error al despachar el lote.';
           }
-        } else {
-          this.mensajeValidacion =
-            err.error?.message || 'Error al despachar el lote.';
-        }
 
-        this.cdr.markForCheck();
-      },
-    });
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   mostrarConflictoDespacho(): void {
@@ -428,27 +499,46 @@ export class Lotes implements OnInit {
 
   navegarADetallePaquete(tracking: string): void {
     if (!tracking) return;
-    void this.router.navigate(['/operador/consulta-paquetes', tracking]);
+
+    void this.router.navigate([
+      '/operador/consulta-paquetes',
+      tracking,
+    ]);
   }
 
   private cargarDetalleLote(lote: Lote): void {
     this.cargandoDetalle = true;
     this.paquetesLote = [];
+
     const loteId = lote.id || lote.codigo.replace(/\D/g, '');
 
     forkJoin({
-      batchRes: this.operadorService.obtenerLote(loteId).pipe(catchError(() => of(null))),
-      packagesRes: this.operadorService.listarPaquetes({ per_page: 100 }).pipe(catchError(() => of(null))),
+      batchRes: this.operadorService.obtenerLote(loteId).pipe(
+        catchError(() => of(null)),
+      ),
+      packagesRes: this.operadorService
+        .listarPaquetes({ per_page: 100 })
+        .pipe(catchError(() => of(null))),
     }).subscribe({
       next: ({ batchRes, packagesRes }) => {
         this.cargandoDetalle = false;
 
-        const allPackages: any[] = packagesRes?.data ?? [];
+        const allPackages: any[] =
+          packagesRes?.data ??
+          packagesRes?.data?.data ??
+          (Array.isArray(packagesRes) ? packagesRes : []);
+
         const packageMap = new Map<string, any>();
 
-        for (const p of allPackages) {
-          if (p.tracking_id) {
-            packageMap.set(p.tracking_id, p);
+        for (const paquete of allPackages) {
+          const tracking = this.obtenerTracking(paquete);
+
+          if (tracking) {
+            packageMap.set(tracking, paquete);
+          }
+
+          if (paquete.id !== undefined && paquete.id !== null) {
+            packageMap.set(`ID:${paquete.id}`, paquete);
           }
         }
 
@@ -458,19 +548,25 @@ export class Lotes implements OnInit {
           }
 
           if (batchRes.vehiculo && this.loteSeleccionado) {
-            const vNom = batchRes.vehiculo.nombre || batchRes.vehiculo;
+            const vNom =
+              batchRes.vehiculo.nombre || batchRes.vehiculo;
+
             this.loteSeleccionado.vehiculo = vNom;
-            this.loteSeleccionado.capacidadPeso = this.obtenerCapacidadPeso(
-              vNom,
-              batchRes.capacidad_peso_kg,
-            );
+            this.loteSeleccionado.capacidadPeso =
+              this.obtenerCapacidadPeso(
+                vNom,
+                batchRes.capacidad_peso_kg,
+              );
           }
 
           if (batchRes.conductor && this.loteSeleccionado) {
             this.loteSeleccionado.responsable =
-              batchRes.conductor.nombres || this.loteSeleccionado.responsable;
+              batchRes.conductor.nombres ||
+              this.loteSeleccionado.responsable;
+
             this.loteSeleccionado.placa =
-              batchRes.conductor.placa || this.loteSeleccionado.placa;
+              batchRes.conductor.placa ||
+              this.loteSeleccionado.placa;
           }
 
           if (batchRes.sede?.nombre && this.loteSeleccionado) {
@@ -479,11 +575,12 @@ export class Lotes implements OnInit {
 
           if (batchRes.created_at && this.loteSeleccionado) {
             const d = new Date(batchRes.created_at);
+
             this.loteSeleccionado.fechaCreacion = !isNaN(d.getTime())
-              ? `${d.toLocaleDateString('es-PE')} ${d.toLocaleTimeString('es-PE', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}`
+              ? `${d.toLocaleDateString('es-PE')} ${d.toLocaleTimeString(
+                  'es-PE',
+                  { hour: '2-digit', minute: '2-digit' },
+                )}`
               : batchRes.created_at;
           }
 
@@ -494,17 +591,31 @@ export class Lotes implements OnInit {
             this.conteoEntregados = porEstado.ENTREGADO ?? 0;
             this.conteoFallidos = porEstado.FALLIDO ?? 0;
             this.conteoEnRuta =
-              (porEstado.EN_RUTA ?? 0) + (porEstado.ASIGNADO ?? 0);
+              (porEstado.EN_RUTA ?? 0) +
+              (porEstado.ASIGNADO ?? 0);
           }
 
-          const rawPkgs: any[] = batchRes.paquetes ?? batchRes.paradas ?? [];
+          const rawPkgs: any[] =
+            batchRes.paquetes ?? batchRes.paradas ?? [];
+
           let earliestDate: Date | null = null;
 
           this.paquetesLote = rawPkgs.map((p: any, idx: number) => {
-            const matched = packageMap.get(p.tracking_id || p.tracking);
+            const tracking = this.obtenerTracking(p);
+            const paqueteAnidado = p.paquete ?? p;
+
+            const matched =
+              packageMap.get(tracking) ||
+              (p.id !== undefined
+                ? packageMap.get(`ID:${p.id}`)
+                : undefined);
+
+            const datos = matched || paqueteAnidado;
 
             let fechaStr = '-';
-            const fIngreso = p.fecha_ingreso || matched?.fecha_ingreso;
+            const fIngreso =
+              p.fecha_ingreso ||
+              datos?.fecha_ingreso;
 
             if (fIngreso) {
               const d = new Date(fIngreso);
@@ -529,38 +640,64 @@ export class Lotes implements OnInit {
 
             const estadoLimpio = (
               p.estado ||
-              matched?.estado?.codigo ||
+              datos?.estado?.codigo ||
               'EN_ALMACEN'
             )
               .replace(/_/g, ' ')
               .toUpperCase() as EstadoPaquete;
 
-            const destNombre =
-              matched?.destinatario?.nombres ||
-              p.destinatario?.nombres ||
-              p.destinatario ||
-              'Cliente';
+            // Se priorizan los datos del paquete completo obtenido
+            // desde Consulta de Paquetes.
+            const remitenteNombre = this.obtenerNombrePersona(
+              datos?.remitente,
+              datos?.remitente_nombre,
+              datos?.remitente_nombres,
+              datos?.nombre_remitente,
+              p.remitente,
+              p.remitente_nombre,
+              p.remitente_nombres,
+              p.nombre_remitente,
+            );
 
-            const receptorNombre =
-              matched?.destinatario?.nombres || p.receptor || destNombre;
+            const destNombre = this.obtenerNombrePersona(
+              datos?.destinatario,
+              datos?.destinatario_nombre,
+              datos?.destinatario_nombres,
+              datos?.nombre_destinatario,
+              p.destinatario,
+              p.destinatario_nombre,
+              p.destinatario_nombres,
+              p.nombre_destinatario,
+            );
+
+            const receptorNombre = this.obtenerNombrePersona(
+              datos?.receptor,
+              p.receptor,
+              destNombre,
+            );
 
             const distritoNombre =
               p.distrito?.nombre ||
-              matched?.destino?.distrito ||
-              (typeof p.distrito === 'string' ? p.distrito : 'Lima');
+              datos?.destino?.distrito ||
+              (typeof p.distrito === 'string'
+                ? p.distrito
+                : 'Lima');
 
             const dirTexto =
-              matched?.direccion || p.direccion || distritoNombre;
+              datos?.direccion ||
+              p.direccion ||
+              distritoNombre;
 
             return {
-              id: p.id ?? matched?.id ?? idx + 1,
+              id: p.id ?? datos?.id ?? idx + 1,
               parada: p.orden_parada ?? idx + 1,
-              tracking: p.tracking_id || p.tracking || '',
+              tracking: tracking || this.obtenerTracking(datos),
+              remitente: remitenteNombre,
               destinatario: destNombre,
               receptor: receptorNombre,
               distrito: distritoNombre,
               direccion: dirTexto,
-              peso: Number(p.peso_kg ?? matched?.peso_kg ?? 1),
+              peso: Number(p.peso_kg ?? datos?.peso_kg ?? 1),
               horaIngreso: fechaStr,
               estado: estadoLimpio,
             };
@@ -568,6 +705,7 @@ export class Lotes implements OnInit {
 
           if (earliestDate && this.loteSeleccionado) {
             const d: Date = earliestDate;
+
             this.loteSeleccionado.paqueteMasAntiguo = `${d
               .getDate()
               .toString()
@@ -590,7 +728,8 @@ export class Lotes implements OnInit {
 
             this.conteoEnRuta = this.paquetesLote.filter(
               (pkg) =>
-                pkg.estado === 'EN RUTA' || pkg.estado === 'ASIGNADO',
+                pkg.estado === 'EN RUTA' ||
+                pkg.estado === 'ASIGNADO',
             ).length;
           }
         }

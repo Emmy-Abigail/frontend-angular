@@ -405,7 +405,7 @@
               <tr>
                 <th>PARADA</th>
                 <th>TRACKING</th>
-                <th>DESTINATARIO</th>
+                <th>REMITENTE</th>
                 <th>DESTINATARIO</th>
                 <th>DIRECCIÓN</th>
                 <th>ESTADO</th>
@@ -424,8 +424,8 @@
                     {{ p.tracking }}
                   </a>
                 </td>
+                <td>{{ p.remitente }}</td>
                 <td>{{ p.destinatario }}</td>
-                <td>{{ p.receptor || p.destinatario }}</td>
                 <td>{{ p.direccion }}</td>
                 <td>
                   <span
